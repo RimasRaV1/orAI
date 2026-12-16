@@ -1,5 +1,6 @@
 import { lighting } from './lighting';
-import { useEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
+import { createFrameLoop } from './frameLoop';
 import { AtmosphereRenderer } from './atmosphereShader';
 import {
   cloneRgbPalette,
@@ -578,8 +579,8 @@ export default function WeatherCanvas({
     loopControlRef.current?.updateResolution();
   }, [fpsLimit]);
 
-  // Pause or resume rAF loop cleanly when macOS screen locks/sleeps or wakes
-  useEffect(() => {
+  // Cancel the next draw before paint, independently of audio playback.
+  useLayoutEffect(() => {
     const paused = Boolean(renderPaused);
     renderPausedRef.current = paused;
     if (paused) {
@@ -591,7 +592,7 @@ export default function WeatherCanvas({
 
   // Detect new lightning events without causing extra rAF restarts
   useEffect(() => {
-    if (!lightningEvent || Date.now() - lightningEvent.timestamp > 1000) return;
+    if (renderPausedRef.current || !lightningEvent || Date.now() - lightningEvent.timestamp > 1000) return;
     const id = lightningEvent.id;
     if (id !== undefined && id !== null && id !== lastLightningIdRef.current) {
       lastLightningIdRef.current = id;
@@ -611,37 +612,31 @@ export default function WeatherCanvas({
     const fxCtx = fxCanvas.getContext('2d', { alpha: true });
     if (!fxCtx) return undefined;
 
-    // Initialize real-time WebGL2 volumetric atmospheric engine with graceful 2D fallback
+    // A covered screen at launch never needs textures or shaders.
     let atmosphere = null;
     let webglActive = false;
-    try {
-      atmosphere = new AtmosphereRenderer(glCanvas);
-      webglActive = true;
-    } catch (error) {
-      console.warn('Nepavyko įjungti WebGL2', error);
-      atmosphere = null;
-      webglActive = false;
-    }
-
-    const handleContextLost = (e) => {
-      e.preventDefault();
-      webglActive = false;
-      if (atmosphere) {
-        atmosphere.contextLost = true;
-      }
-    };
-
-    const handleContextRestored = () => {
+    let needsInit = true;
+    const initRenderer = () => {
+      needsInit = false;
       try {
-        if (atmosphere) {
-          atmosphere.dispose();
-        }
         atmosphere = new AtmosphereRenderer(glCanvas);
         webglActive = true;
+      } catch (error) {
+        console.warn('Nepavyko įjungti WebGL2', error);
+      }
+    };
+    const handleContextLost = e => {
+      e.preventDefault();
+      webglActive = false;
+      if (atmosphere) atmosphere.contextLost = true;
+    };
+    const handleContextRestored = () => {
+      atmosphere?.dispose();
+      atmosphere = null;
+      needsInit = true;
+      if (!renderPausedRef.current) {
+        initRenderer();
         resize();
-      } catch {
-        atmosphere = null;
-        webglActive = false;
       }
     };
 
@@ -655,22 +650,23 @@ export default function WeatherCanvas({
     let dpr = Math.min(window.devicePixelRatio || 1, getMaxDpr());
 
     const resize = () => {
+      if (renderPausedRef.current) return;
       const rect = fxCanvas.getBoundingClientRect();
       width = Math.max(1, Math.round(rect.width || window.innerWidth || 1280));
       height = Math.max(1, Math.round(rect.height || window.innerHeight || 720));
       dpr = Math.min(window.devicePixelRatio || 1, getMaxDpr());
 
       const particleDpr = fpsLimitRef.current <= 35 ? Math.min(1.5, dpr) : dpr;
-      fxCanvas.width = Math.round(width * particleDpr);
-      fxCanvas.height = Math.round(height * particleDpr);
+      const w = Math.round(width * particleDpr);
+      const h = Math.round(height * particleDpr);
+      if (fxCanvas.width !== w) fxCanvas.width = w;
+      if (fxCanvas.height !== h) fxCanvas.height = h;
       fxCtx.setTransform(particleDpr, 0, 0, particleDpr, 0, 0);
 
       if (atmosphere && webglActive) {
         atmosphere.resize(width, height, dpr);
       }
     };
-
-    resize();
 
     let resizeObserver = null;
     if (typeof ResizeObserver !== 'undefined') {
@@ -692,7 +688,7 @@ export default function WeatherCanvas({
 
     const paramKeys = Object.keys(currentParams);
     let previousWeather, previousProfile, nextLighting = 0, targetParams, targetPalette;
-    const pools = createFxPools();
+    let pools;
     const activeBolts = [];
     let rippleCursor = 0;
     let rippleSpawnAccum = 0;
@@ -715,9 +711,7 @@ export default function WeatherCanvas({
 
     let time = 0;
     let windScroll = 0;
-    let lastTimestamp = performance.now();
-    let lastDrawTime = 0;
-    let rafId = 0;
+    let releaseTimer;
 
     // Push a water surface impact ripple directly into the WebGL2 shader ripple pool
     const spawnShaderRipple = (normX, normWaterY, duration, strength) => {
@@ -760,26 +754,7 @@ export default function WeatherCanvas({
       ripples48,
     };
 
-    const renderFrame = (now) => {
-      if (renderPausedRef.current) {
-        rafId = 0;
-        return;
-      }
-
-      rafId = window.requestAnimationFrame(renderFrame);
-
-      // Throttle drawing cleanly when fpsLimit < 55 (e.g. 30 fps macOS wallpaper mode)
-      const limit = fpsLimitRef.current;
-      if (lastDrawTime > 0) {
-        const minIntervalMs = 1000 / Math.max(1, limit) - 1.2;
-        if (now - lastDrawTime < minIntervalMs) {
-          return;
-        }
-      }
-
-      const dt = Math.min(Math.max((now - lastTimestamp) / 1000, 0.001), 0.06);
-      lastTimestamp = now;
-      lastDrawTime = now;
+    const renderFrame = (now, dt) => {
       time += dt;
 
       const {
@@ -821,7 +796,7 @@ export default function WeatherCanvas({
       let analyser = null;
       if (curIsPlaying && curAudio && typeof curAudio.getAnalyserData === 'function') {
         try {
-          analyser = curAudio.getAnalyserData();
+          analyser = curAudio.getAnalyserData(false);
         } catch {
           analyser = null;
         }
@@ -1643,34 +1618,43 @@ export default function WeatherCanvas({
       }
     };
 
+    const loop = createFrameLoop(renderFrame);
     const startLoop = () => {
-      if (rafId || renderPausedRef.current) return;
-      lastTimestamp = performance.now();
-      lastDrawTime = 0;
-      rafId = window.requestAnimationFrame(renderFrame);
+      window.clearTimeout(releaseTimer);
+      if (needsInit) initRenderer();
+      pools ??= createFxPools();
+      nextLighting = 0;
+      resize();
+      loop.start(fpsLimitRef.current);
     };
 
     const stopLoop = () => {
-      if (rafId) {
-        window.cancelAnimationFrame(rafId);
-        rafId = 0;
-      }
+      loop.stop();
+      pendingLightningRef.current = null;
+      activeBolts.length = 0;
+      shaderState.bolt = null;
+      // Keep the last landscape on screen. Drop large scratch buffers only
+      // after a sustained pause to avoid reallocating during quick switches.
+      window.clearTimeout(releaseTimer);
+      releaseTimer = window.setTimeout(() => {
+        atmosphere?.releaseTargets();
+        fxCanvas.width = fxCanvas.height = 1;
+      }, 4000);
     };
 
     const updateResolution = () => {
+      if (renderPausedRef.current) return;
       resize();
-      lastDrawTime = 0;
+      loop.start(fpsLimitRef.current);
     };
 
     loopControlRef.current = { startLoop, stopLoop, updateResolution };
-
-    if (!renderPausedRef.current) {
-      startLoop();
-    }
+    if (!renderPausedRef.current) startLoop();
 
     return () => {
       loopControlRef.current = null;
-      stopLoop();
+      loop.stop();
+      window.clearTimeout(releaseTimer);
       if (resizeObserver) {
         resizeObserver.disconnect();
       }

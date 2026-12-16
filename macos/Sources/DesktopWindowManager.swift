@@ -48,6 +48,8 @@ struct AtmosphereTelemetry: Sendable {
 
 final class WallpaperWindow: NSWindow {
     var allowKeyAndMain: Bool = false
+    var lastPaused: Bool?
+    var lastSecondaryVisible: Bool?
 
     override var canBecomeKey: Bool {
         allowKeyAndMain
@@ -133,8 +135,6 @@ final class DesktopWindowManager: NSObject, WKNavigationDelegate, WKUIDelegate {
     private(set) var isControlMode: Bool = false
     private(set) var desktopView: DesktopViewMode
     private(set) var showOnAllScreens: Bool
-    private(set) var batterySaverFps: Bool
-    private(set) var pauseVisualsOnLock: Bool
 
     var onTelemetryUpdate: ((AtmosphereTelemetry) -> Void)?
     var onControlModeChanged: ((Bool) -> Void)?
@@ -150,7 +150,8 @@ final class DesktopWindowManager: NSObject, WKNavigationDelegate, WKUIDelegate {
 
     private var isScreenLocked: Bool = false
     private var isDisplayAsleep: Bool = false
-    private var lastAppliedRenderPaused: Bool?
+    private var coverageTimer: Timer?
+    private var occlusionObserver: NSObjectProtocol?
 
     private var screenObserver: NSObjectProtocol?
     private var workspaceObservers: [NSObjectProtocol] = []
@@ -159,15 +160,11 @@ final class DesktopWindowManager: NSObject, WKNavigationDelegate, WKUIDelegate {
     init(
         baseURL: URL,
         desktopView: DesktopViewMode,
-        showOnAllScreens: Bool,
-        batterySaverFps: Bool,
-        pauseVisualsOnLock: Bool
+        showOnAllScreens: Bool
     ) {
         self.baseURL = baseURL
         self.desktopView = desktopView
         self.showOnAllScreens = showOnAllScreens
-        self.batterySaverFps = batterySaverFps
-        self.pauseVisualsOnLock = pauseVisualsOnLock
         super.init()
     }
 
@@ -175,6 +172,7 @@ final class DesktopWindowManager: NSObject, WKNavigationDelegate, WKUIDelegate {
         installObservers()
         setupPrimaryWindow()
         reconcileSecondaryScreens()
+        updateVisibility()
     }
 
     func stop() {
@@ -219,7 +217,7 @@ final class DesktopWindowManager: NSObject, WKNavigationDelegate, WKUIDelegate {
         window.makeFirstResponder(webView)
 
         evaluateJS("window.__oraiDesktop?.setDesktopMode('control');", on: webView)
-        evaluateJS("window.__oraiDesktop?.setFpsLimit(60);", on: webView)
+        updateVisibility()
         onControlModeChanged?(true)
     }
 
@@ -232,7 +230,6 @@ final class DesktopWindowManager: NSObject, WKNavigationDelegate, WKUIDelegate {
             "window.__oraiDesktop?.setDesktopMode(\(Self.jsStringLiteral(desktopView.rawValue)));",
             on: webView
         )
-        evaluateJS("window.__oraiDesktop?.setFpsLimit(\(wallpaperFpsLimit));", on: webView)
 
         window.allowKeyAndMain = false
         window.ignoresMouseEvents = true
@@ -248,6 +245,7 @@ final class DesktopWindowManager: NSObject, WKNavigationDelegate, WKUIDelegate {
         }
         previousFrontmostApp = nil
 
+        updateVisibility()
         onControlModeChanged?(false)
     }
 
@@ -276,16 +274,7 @@ final class DesktopWindowManager: NSObject, WKNavigationDelegate, WKUIDelegate {
         guard showOnAllScreens != enabled else { return }
         showOnAllScreens = enabled
         reconcileSecondaryScreens()
-    }
-
-    func setBatterySaverFps(_ enabled: Bool) {
-        batterySaverFps = enabled
-        applyFpsLimits()
-    }
-
-    func setPauseVisualsOnLock(_ enabled: Bool) {
-        pauseVisualsOnLock = enabled
-        applyRenderPausedState(force: true)
+        updateVisibility()
     }
 
     func togglePlay() {
@@ -309,14 +298,6 @@ final class DesktopWindowManager: NSObject, WKNavigationDelegate, WKUIDelegate {
     }
 
     // MARK: - Window & WebView Construction
-
-    private var wallpaperFpsLimit: Int {
-        batterySaverFps ? 30 : 60
-    }
-
-    private var effectiveRenderPaused: Bool {
-        pauseVisualsOnLock && (isScreenLocked || isDisplayAsleep)
-    }
 
     private func makeWebViewConfiguration() -> WKWebViewConfiguration {
         let config = WKWebViewConfiguration()
@@ -423,6 +404,7 @@ final class DesktopWindowManager: NSObject, WKNavigationDelegate, WKUIDelegate {
             }
         }
         reconcileSecondaryScreens()
+        updateVisibility()
     }
 
     private func reconcileSecondaryScreens() {
@@ -503,7 +485,19 @@ final class DesktopWindowManager: NSObject, WKNavigationDelegate, WKUIDelegate {
             }
         }
 
+        occlusionObserver = NotificationCenter.default.addObserver(
+            forName: NSWindow.didChangeOcclusionStateNotification, object: nil, queue: .main
+        ) { [weak self] notification in
+            guard notification.object is WallpaperWindow else { return }
+            MainActor.assumeIsolated { self?.updateVisibility() }
+        }
+
         let wsCenter = NSWorkspace.shared.notificationCenter
+        for name in [NSWorkspace.activeSpaceDidChangeNotification, NSWorkspace.didActivateApplicationNotification] {
+            workspaceObservers.append(wsCenter.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated { self?.updateVisibility() }
+            })
+        }
         let sleepNames: [NSNotification.Name] = [
             NSWorkspace.screensDidSleepNotification,
             NSWorkspace.willSleepNotification
@@ -512,7 +506,7 @@ final class DesktopWindowManager: NSObject, WKNavigationDelegate, WKUIDelegate {
             let token = wsCenter.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
                 MainActor.assumeIsolated {
                     self?.isDisplayAsleep = true
-                    self?.applyRenderPausedState(force: false)
+                    self?.updateVisibility()
                 }
             }
             workspaceObservers.append(token)
@@ -526,7 +520,7 @@ final class DesktopWindowManager: NSObject, WKNavigationDelegate, WKUIDelegate {
             let token = wsCenter.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
                 MainActor.assumeIsolated {
                     self?.isDisplayAsleep = false
-                    self?.applyRenderPausedState(force: false)
+                    self?.updateVisibility()
                 }
             }
             workspaceObservers.append(token)
@@ -540,7 +534,7 @@ final class DesktopWindowManager: NSObject, WKNavigationDelegate, WKUIDelegate {
         ) { [weak self] _ in
             MainActor.assumeIsolated {
                 self?.isScreenLocked = true
-                self?.applyRenderPausedState(force: false)
+                self?.updateVisibility()
             }
         }
         let unlockToken = distCenter.addObserver(
@@ -550,13 +544,19 @@ final class DesktopWindowManager: NSObject, WKNavigationDelegate, WKUIDelegate {
         ) { [weak self] _ in
             MainActor.assumeIsolated {
                 self?.isScreenLocked = false
-                self?.applyRenderPausedState(force: false)
+                self?.updateVisibility()
             }
         }
         distributedObservers.append(contentsOf: [lockToken, unlockToken])
     }
 
     private func removeObservers() {
+        coverageTimer?.invalidate()
+        coverageTimer = nil
+        if let occlusionObserver {
+            NotificationCenter.default.removeObserver(occlusionObserver)
+            self.occlusionObserver = nil
+        }
         if let screenObserver {
             NotificationCenter.default.removeObserver(screenObserver)
             self.screenObserver = nil
@@ -575,30 +575,55 @@ final class DesktopWindowManager: NSObject, WKNavigationDelegate, WKUIDelegate {
         distributedObservers.removeAll()
     }
 
-    private func applyFpsLimits() {
-        if let primaryWebView {
-            let primaryFps = isControlMode ? 60 : wallpaperFpsLimit
-            evaluateJS("window.__oraiDesktop?.setFpsLimit(\(primaryFps));", on: primaryWebView)
+    // AppKit reports the entire wallpaper, including the menu bar and Dock.
+    // Tiled or maximized windows can hide the desktop without changing that
+    // state. Check their combined bounds once per sample across all displays.
+    private func updateVisibility() {
+        let awake = !isDisplayAsleep && !isScreenLocked
+        var bounds: [CGRect]?
+        func visible(_ window: WallpaperWindow, control: Bool = false) -> Bool {
+            guard awake, window.isVisible, window.occlusionState.contains(.visible),
+                  let screen = window.screen, let primary = NSScreen.screens.first else { return false }
+            if control { return true }
+            if bounds == nil { bounds = WindowCoverage.windowBounds() }
+            let area = WindowCoverage.desktopArea(screen.visibleFrame, primaryTop: primary.frame.maxY)
+            return !WindowCoverage.covers(area, windows: bounds ?? [])
         }
-        for entry in secondaryDisplays.values {
-            evaluateJS("window.__oraiDesktop?.setFpsLimit(\(wallpaperFpsLimit));", on: entry.webView)
+
+        var secondaryVisible = false
+        for entry in secondaryDisplays.values where entry.isReady {
+            let showing = visible(entry.window)
+            secondaryVisible = secondaryVisible || showing
+            if showing, entry.window.lastPaused != false, let json = lastSyncedSnapshotJSON {
+                pushSyncedState(json, to: entry.webView)
+            }
+            publishVisibility(entry.window, entry.webView, paused: !showing)
+        }
+        if primaryReady, let primaryWindow, let primaryWebView {
+            publishVisibility(primaryWindow, primaryWebView, paused: !visible(primaryWindow, control: isControlMode),
+                              secondaryVisible: secondaryVisible)
+        }
+
+        // No sampling while all wallpapers are natively occluded or asleep.
+        if bounds == nil {
+            coverageTimer?.invalidate()
+            coverageTimer = nil
+        } else if coverageTimer == nil {
+            let timer = Timer(timeInterval: 0.30, repeats: true) { [weak self] _ in
+                MainActor.assumeIsolated { self?.updateVisibility() }
+            }
+            timer.tolerance = 0.05
+            RunLoop.main.add(timer, forMode: .common)
+            coverageTimer = timer
         }
     }
 
-    private func applyRenderPausedState(force: Bool) {
-        let shouldPause = effectiveRenderPaused
-        if !force && lastAppliedRenderPaused == shouldPause {
-            return
-        }
-        lastAppliedRenderPaused = shouldPause
-        let arg = shouldPause ? "true" : "false"
-
-        if let primaryWebView {
-            evaluateJS("window.__oraiDesktop?.setRenderPaused(\(arg));", on: primaryWebView)
-        }
-        for entry in secondaryDisplays.values {
-            evaluateJS("window.__oraiDesktop?.setRenderPaused(\(arg));", on: entry.webView)
-        }
+    private func publishVisibility(_ window: WallpaperWindow, _ webView: WKWebView,
+                                   paused: Bool, secondaryVisible: Bool = false) {
+        guard window.lastPaused != paused || window.lastSecondaryVisible != secondaryVisible else { return }
+        window.lastPaused = paused
+        window.lastSecondaryVisible = secondaryVisible
+        evaluateJS("window.__oraiDesktop?.setRenderPaused(\(paused), \(secondaryVisible));", on: webView)
     }
 
     // MARK: - JS -> Swift Bridge Handling
@@ -665,39 +690,32 @@ final class DesktopWindowManager: NSObject, WKNavigationDelegate, WKUIDelegate {
             updateControlInset(for: screen)
         }
         let modeString = isControlMode ? "control" : desktopView.rawValue
-        let fps = isControlMode ? 60 : wallpaperFpsLimit
-        let paused = effectiveRenderPaused ? "true" : "false"
 
         evaluateJS("window.__oraiDesktop?.setDesktopMode(\(Self.jsStringLiteral(modeString)));", on: primaryWebView)
-        evaluateJS("window.__oraiDesktop?.setFpsLimit(\(fps));", on: primaryWebView)
-        evaluateJS("window.__oraiDesktop?.setRenderPaused(\(paused));", on: primaryWebView)
-        lastAppliedRenderPaused = effectiveRenderPaused
+        primaryWindow?.lastPaused = nil
+        updateVisibility()
     }
 
     private func markSecondaryReady(webView: WKWebView) {
         for (displayID, var entry) in secondaryDisplays where entry.webView === webView {
             entry.isReady = true
             secondaryDisplays[displayID] = entry
+            entry.window.lastPaused = nil
             syncSecondaryInitialSettings(entry.webView)
+            updateVisibility()
             break
         }
     }
 
     private func syncSecondaryInitialSettings(_ webView: WKWebView) {
-        let paused = effectiveRenderPaused ? "true" : "false"
         evaluateJS(
             "window.__oraiDesktop?.setDesktopMode(\(Self.jsStringLiteral(DesktopViewMode.wallpaperClean.rawValue)));",
             on: webView
         )
-        evaluateJS("window.__oraiDesktop?.setFpsLimit(\(wallpaperFpsLimit));", on: webView)
-        evaluateJS("window.__oraiDesktop?.setRenderPaused(\(paused));", on: webView)
-        if let json = lastSyncedSnapshotJSON {
-            pushSyncedState(json, to: webView)
-        }
     }
 
     private func broadcastSyncedStateToSecondaries(_ json: String) {
-        for entry in secondaryDisplays.values where entry.isReady {
+        for entry in secondaryDisplays.values where entry.isReady && entry.window.lastPaused == false {
             pushSyncedState(json, to: entry.webView)
         }
     }
@@ -755,7 +773,7 @@ final class DesktopWindowManager: NSObject, WKNavigationDelegate, WKUIDelegate {
             if !primaryReady {
                 syncPrimaryInitialSettings()
             }
-        } else {
+        } else if !secondaryDisplays.values.contains(where: { $0.webView === webView && $0.isReady }) {
             markSecondaryReady(webView: webView)
         }
     }

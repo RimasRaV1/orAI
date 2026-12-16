@@ -8,8 +8,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, MenuBarControllerDeleg
     private enum PrefKey {
         static let desktopView = "desktopView"
         static let showOnAllScreens = "showOnAllScreens"
-        static let batterySaverFps = "batterySaverFps"
-        static let pauseVisualsOnLock = "pauseVisualsOnLock"
     }
 
     private let defaults = UserDefaults.standard
@@ -21,8 +19,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, MenuBarControllerDeleg
 
     private var desktopView: DesktopViewMode = .wallpaperCenter
     private var showOnAllScreens: Bool = false
-    private var batterySaverFps: Bool = true
-    private var pauseVisualsOnLock: Bool = true
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         if terminateIfAlreadyRunning() {
@@ -64,9 +60,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, MenuBarControllerDeleg
 
         let menuBar = MenuBarController(
             desktopView: desktopView,
-            showOnAllScreens: showOnAllScreens,
-            batterySaverFps: batterySaverFps,
-            pauseVisualsOnLock: pauseVisualsOnLock
+            showOnAllScreens: showOnAllScreens
         )
         menuBar.delegate = self
         menuBarController = menuBar
@@ -74,9 +68,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, MenuBarControllerDeleg
         let manager = DesktopWindowManager(
             baseURL: baseURL,
             desktopView: desktopView,
-            showOnAllScreens: showOnAllScreens,
-            batterySaverFps: batterySaverFps,
-            pauseVisualsOnLock: pauseVisualsOnLock
+            showOnAllScreens: showOnAllScreens
         )
 
         manager.onTelemetryUpdate = { [weak self] telemetry in
@@ -157,9 +149,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, MenuBarControllerDeleg
     private func loadPreferences() {
         defaults.register(defaults: [
             PrefKey.desktopView: DesktopViewMode.wallpaperCenter.rawValue,
-            PrefKey.showOnAllScreens: false,
-            PrefKey.batterySaverFps: true,
-            PrefKey.pauseVisualsOnLock: true
+            PrefKey.showOnAllScreens: false
         ])
 
         if let savedView = defaults.string(forKey: PrefKey.desktopView),
@@ -170,8 +160,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, MenuBarControllerDeleg
         }
 
         showOnAllScreens = defaults.bool(forKey: PrefKey.showOnAllScreens)
-        batterySaverFps = defaults.bool(forKey: PrefKey.batterySaverFps)
-        pauseVisualsOnLock = defaults.bool(forKey: PrefKey.pauseVisualsOnLock)
     }
 
     private func resolveWebRootDirectory() -> URL? {
@@ -252,18 +240,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, MenuBarControllerDeleg
         showOnAllScreens = enabled
         defaults.set(enabled, forKey: PrefKey.showOnAllScreens)
         windowManager?.setShowOnAllScreens(enabled)
-    }
-
-    func menuBarDidToggleBatterySaverFps(_ enabled: Bool) {
-        batterySaverFps = enabled
-        defaults.set(enabled, forKey: PrefKey.batterySaverFps)
-        windowManager?.setBatterySaverFps(enabled)
-    }
-
-    func menuBarDidTogglePauseVisualsOnLock(_ enabled: Bool) {
-        pauseVisualsOnLock = enabled
-        defaults.set(enabled, forKey: PrefKey.pauseVisualsOnLock)
-        windowManager?.setPauseVisualsOnLock(enabled)
     }
 
     func menuBarDidRequestQuit() {

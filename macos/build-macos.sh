@@ -43,6 +43,7 @@ SDK_PATH="$(xcrun --show-sdk-path)"
 SWIFT_SOURCES=(
     "$SCRIPT_DIR/Sources/LocalWebServer.swift"
     "$SCRIPT_DIR/Sources/HotkeyManager.swift"
+    "$SCRIPT_DIR/Sources/WindowCoverage.swift"
     "$SCRIPT_DIR/Sources/DesktopWindowManager.swift"
     "$SCRIPT_DIR/Sources/MenuBarController.swift"
     "$SCRIPT_DIR/Sources/AppDelegate.swift"

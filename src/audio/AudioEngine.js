@@ -110,7 +110,7 @@ export class AudioEngine {
     return flash;
   }
 
-  getAnalyserData() {
+  getAnalyserData(includeMeters = true) {
     const frequencyData = this._frequencyData;
     const waveformData = this._waveformData;
     const layerLevels = this._levels;
@@ -121,7 +121,7 @@ export class AudioEngine {
       return { frequencyData, waveformData, layerLevels, rms: 0, bass: 0, mid: 0, treble: 0 };
     }
     this._masterAnalyser.getByteFrequencyData(frequencyData);
-    this._masterAnalyser.getByteTimeDomainData(waveformData);
+    if (includeMeters) this._masterAnalyser.getByteTimeDomainData(waveformData);
     const binHz = this._ctx.sampleRate / 512;
     const band = (lo, hi) => {
       const first = Math.floor(lo / binHz);
@@ -130,10 +130,12 @@ export class AudioEngine {
       for (let i = first; i < end; i++) sum += frequencyData[i];
       return sum / (255 * (end - first));
     };
-    for (const key of layers) {
-      const value = rms(this._layerAnalysers[key], this._samples) * this._mixer.master;
-      const target = clamp(Math.sqrt(value * 9));
-      layerLevels[key] = target < .002 ? 0 : .73 * layerLevels[key] + .27 * target;
+    if (includeMeters) {
+      for (const key of layers) {
+        const value = rms(this._layerAnalysers[key], this._samples) * this._mixer.master;
+        const target = clamp(Math.sqrt(value * 9));
+        layerLevels[key] = target < .002 ? 0 : .73 * layerLevels[key] + .27 * target;
+      }
     }
     return {
       frequencyData, waveformData, layerLevels,

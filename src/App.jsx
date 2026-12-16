@@ -532,8 +532,20 @@ export default function App() {
   const [preferredWallpaperView, setPreferredWallpaperView] = useState(
     desktopConfig.initialPreferredView
   );
-  const [fpsLimit, setFpsLimit] = useState(60);
-  const [renderPaused, setRenderPaused] = useState(false);
+  const [fpsLimit, setFpsLimit] = useState(isDesktopApp ? 30 : 60);
+  // A native view waits for its own window's first visibility report.
+  const [nativePaused, setNativePaused] = useState(() => Boolean(window.webkit?.messageHandlers?.oraiDesktop));
+  const [secondaryVisible, setSecondaryVisible] = useState(false);
+  const [pageHidden, setPageHidden] = useState(() => document.hidden);
+  const renderPaused = nativePaused || pageHidden;
+  const allPaused = renderPaused && !secondaryVisible;
+
+  useEffect(() => {
+    const update = () => setPageHidden(document.hidden);
+    document.addEventListener('visibilitychange', update);
+    update();
+    return () => document.removeEventListener('visibilitychange', update);
+  }, []);
   const [syncedState, setSyncedState] = useState(null);
   const [clockText, setClockText] = useState(formatLocalClock);
 
@@ -574,19 +586,25 @@ export default function App() {
   const [audioEngine, setAudioEngine] = useState(null);
 
   const lightningSeqRef = useRef(0);
+  const visualsActive = useRef(!allPaused);
+  visualsActive.current = !allPaused;
   const audioEngineRef = useRef(null);
   const bridgeHandlersRef = useRef({});
 
-  // Live HH:MM clock updated every 15s
+  // No clock updates on a hidden or text-free wallpaper.
   useEffect(() => {
-    setClockText(formatLocalClock());
-    const id = window.setInterval(() => {
+    if (renderPaused || isSecondaryDisplay || (isDesktopApp && desktopMode === 'wallpaper-clean')) return;
+    let timer;
+    function tick() {
       setClockText(formatLocalClock());
-    }, 15000);
-    return () => window.clearInterval(id);
-  }, []);
+      timer = window.setTimeout(tick, 60000 - Date.now() % 60000);
+    }
+    tick();
+    return () => window.clearTimeout(timer);
+  }, [renderPaused, isDesktopApp, isSecondaryDisplay, desktopMode]);
 
   const emitLightning = useCallback((payload = {}) => {
+    if (!visualsActive.current) return;
     lightningSeqRef.current += 1;
     setLightningEvent({
       id: lightningSeqRef.current,
@@ -664,7 +682,7 @@ export default function App() {
   }, [selectedLocation, loadWeather, isSecondaryDisplay]);
 
   useEffect(() => {
-    if (isSecondaryDisplay || renderPaused || mode !== 'live') return;
+    if (isSecondaryDisplay || (allPaused && !isPlaying) || mode !== 'live') return;
     const refresh = (event) => {
       const wait = retryWeather.current ? 60000 : 15 * 60000;
       if (Date.now() - lastRequestAt.current >= wait ||
@@ -677,7 +695,7 @@ export default function App() {
       window.clearInterval(timer);
       window.removeEventListener('online', refresh);
     };
-  }, [selectedLocation, loadWeather, isSecondaryDisplay, mode, renderPaused]);
+  }, [selectedLocation, loadWeather, isSecondaryDisplay, mode, allPaused, isPlaying]);
 
   const activeWeather = useMemo(() => {
     if (isSecondaryDisplay) {
@@ -929,11 +947,12 @@ export default function App() {
     setFpsLimit: (fps) => {
       const numeric = Number(fps);
       if (Number.isFinite(numeric)) {
-        setFpsLimit(Math.max(10, Math.min(60, Math.round(numeric))));
+        setFpsLimit(Math.max(10, Math.min(isDesktopApp ? 30 : 60, Math.round(numeric))));
       }
     },
-    setRenderPaused: (paused) => {
-      setRenderPaused(Boolean(paused));
+    setRenderPaused: (paused, otherDisplayVisible) => {
+      setNativePaused(Boolean(paused));
+      setSecondaryVisible(Boolean(otherDisplayVisible));
     },
     applySyncedState: (jsonOrObj) => handleApplySyncedState(jsonOrObj),
   };
@@ -946,7 +965,7 @@ export default function App() {
       selectLiveWeather: () => bridgeHandlersRef.current.selectLiveWeather?.(),
       selectPreset: (presetId) => bridgeHandlersRef.current.selectPreset?.(presetId),
       setFpsLimit: (fps) => bridgeHandlersRef.current.setFpsLimit?.(fps),
-      setRenderPaused: (paused) => bridgeHandlersRef.current.setRenderPaused?.(paused),
+      setRenderPaused: (paused, otherVisible) => bridgeHandlersRef.current.setRenderPaused?.(paused, otherVisible),
       applySyncedState: (jsonOrObj) => bridgeHandlersRef.current.applySyncedState?.(jsonOrObj),
     };
 
@@ -963,7 +982,7 @@ export default function App() {
   // events over the same bridge, so the other displays flash in sync.
   const storm = profile.thunderIntensity;
   useEffect(() => {
-    if (isSecondaryDisplay || renderPaused || isPlaying || storm < 0.4) return;
+    if (isSecondaryDisplay || allPaused || isPlaying || storm < 0.4) return;
     let timer;
     const schedule = () => {
       timer = window.setTimeout(() => {
@@ -973,7 +992,7 @@ export default function App() {
     };
     schedule();
     return () => window.clearTimeout(timer);
-  }, [isSecondaryDisplay, renderPaused, isPlaying, storm, emitLightning]);
+  }, [isSecondaryDisplay, allPaused, isPlaying, storm, emitLightning]);
 
   const waiting = activeWeather.source === 'pending';
   const status = waiting ? (weatherError ? 'Orai nepasiekiami' : 'Kraunami orai')
@@ -1065,6 +1084,7 @@ export default function App() {
 
   return (
     <div
+      data-paused={renderPaused}
       className={`app-root ${isDayTheme ? 'theme-day' : 'theme-night'} ${isZenMode || isWallpaperClean || isWallpaperCenter ? 'zen-mode' : ''} ${isDesktopControl ? 'desktop-control' : ''}`}
     >
       <WeatherCanvas
@@ -1221,6 +1241,7 @@ export default function App() {
               />}
 
               <StudioDock
+                suspended={renderPaused}
                 activeTab={activeTab}
                 onTabChange={setActiveTab}
                 isCollapsed={isDockCollapsed}

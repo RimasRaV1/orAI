@@ -2,7 +2,7 @@
 
 When it rains in your city, raindrops ripple across the lake on your desktop. Turn on the sound to hear rain on leaves, wind in the pines and distant thunder.
 
-**[Download orAI for Mac (18.5 MB)](https://github.com/gedasmeskunas-AI/orAI/releases/download/v1.0.0-beta.1/orAI-macOS-universal.zip)** · [Release notes and SHA-256](https://github.com/gedasmeskunas-AI/orAI/releases/tag/v1.0.0-beta.1)
+**[Download orAI Beta 2 for Mac (18.5 MB)](https://github.com/gedasmeskunas-AI/orAI/releases/download/v1.0.0-beta.2/orAI-macOS-universal.zip)** · [Release notes and SHA-256](https://github.com/gedasmeskunas-AI/orAI/releases/tag/v1.0.0-beta.2)
 
 macOS 13 or later · Apple silicon and Intel · **Lithuanian interface**
 
@@ -12,7 +12,17 @@ No account, API key or extra software required. Live weather needs an internet c
 
 ![The orAI controls showing drizzle in Šiauliai, Lithuania, at 2.8 °C.](docs/valdymas.jpg)
 
+## What's new in Beta 2
+
+Cover the desktop with other windows and orAI stops drawing. Sound keeps playing if you turned it on. Reveal part of the desktop and the scene resumes at up to 30 fps. Each display pauses independently.
+
+In a two-display test on an M4 Pro Mac with sound on, the covered wallpaper drew **zero frames**. Average CPU use fell from 55.18% to 3.86% of one core, and the combined memory footprint fell from 980.66 to 486.35 MiB.
+
+[Measurements and test conditions](docs/performance.md) · [All changes](CHANGELOG.md)
+
 ## Opening the beta
+
+**Updating from Beta 1?** Choose **Išeiti iš orAI** in the menu bar, replace the old app in Applications, then launch the new copy.
 
 1. Download **orAI-macOS-universal.zip** from the link above. GitHub's "Code > Download ZIP" contains the source files for developers.
 2. Unzip the download, move **orAI.app** to **Applications** and double-click it. The wallpaper appears behind your windows. Look for the waveform icon in the menu bar. There is no Dock icon.
@@ -56,6 +66,8 @@ The default city is Šiauliai, Lithuania. Live weather normally refreshes every 
 These services see your IP address. There are no ads, analytics or developer account credentials in the app.
 
 **Mano vieta** ("My location") is optional. If you grant permission, the app rounds GPS coordinates to 0.01° on your device before saving them or requesting weather. It displays "Mano vieta" instead of looking up a street address. To display a city name, select a city in the search results. The last selected location is stored on your Mac and replaced when you choose another one.
+
+To detect a covered desktop, orAI checks window positions and sizes locally. It does not record your screen, store the window list or send it to a server.
 
 The Swift app serves its bundled files on the loopback address `127.0.0.1`. It normally uses port `18475`. If that port is busy, the app chooses a free port and your saved location may be unavailable. The audio and landscape assets are bundled with the app.
 

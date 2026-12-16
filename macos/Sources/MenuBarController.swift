@@ -28,8 +28,6 @@ protocol MenuBarControllerDelegate: AnyObject {
     func menuBarDidSelectLiveWeather()
     func menuBarDidSelectPreset(_ presetId: String)
     func menuBarDidToggleShowOnAllScreens(_ enabled: Bool)
-    func menuBarDidToggleBatterySaverFps(_ enabled: Bool)
-    func menuBarDidTogglePauseVisualsOnLock(_ enabled: Bool)
     func menuBarDidRequestQuit()
 }
 
@@ -53,8 +51,6 @@ final class MenuBarController: NSObject, NSMenuDelegate {
     private var presetMenuItems: [String: NSMenuItem] = [:]
 
     private let allScreensItem = NSMenuItem(title: "Rodyti visuose ekranuose", action: #selector(handleToggleAllScreens), keyEquivalent: "")
-    private let batterySaverItem = NSMenuItem(title: "Taupus režimas (30 fps fone)", action: #selector(handleToggleBatterySaver), keyEquivalent: "")
-    private let pauseOnLockItem = NSMenuItem(title: "Pristabdyti vizualą užrakinus ekraną", action: #selector(handleTogglePauseOnLock), keyEquivalent: "")
     private let launchAtLoginItem = NSMenuItem(title: "Paleisti prisijungus prie Mac", action: #selector(handleToggleLaunchAtLogin), keyEquivalent: "")
     private let quitItem = NSMenuItem(title: "Išeiti iš orAI", action: #selector(handleQuit), keyEquivalent: "q")
 
@@ -62,19 +58,13 @@ final class MenuBarController: NSObject, NSMenuDelegate {
     private var isControlMode: Bool = false
     private var desktopView: DesktopViewMode
     private var showOnAllScreens: Bool
-    private var batterySaverFps: Bool
-    private var pauseVisualsOnLock: Bool
 
     init(
         desktopView: DesktopViewMode,
-        showOnAllScreens: Bool,
-        batterySaverFps: Bool,
-        pauseVisualsOnLock: Bool
+        showOnAllScreens: Bool
     ) {
         self.desktopView = desktopView
         self.showOnAllScreens = showOnAllScreens
-        self.batterySaverFps = batterySaverFps
-        self.pauseVisualsOnLock = pauseVisualsOnLock
 
         self.statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         self.menu = NSMenu(title: "orAI")
@@ -97,13 +87,6 @@ final class MenuBarController: NSObject, NSMenuDelegate {
 
     func updateDesktopView(_ view: DesktopViewMode) {
         self.desktopView = view
-        refreshMenuState()
-    }
-
-    func updatePreferences(showOnAllScreens: Bool, batterySaverFps: Bool, pauseVisualsOnLock: Bool) {
-        self.showOnAllScreens = showOnAllScreens
-        self.batterySaverFps = batterySaverFps
-        self.pauseVisualsOnLock = pauseVisualsOnLock
         refreshMenuState()
     }
 
@@ -181,13 +164,9 @@ final class MenuBarController: NSObject, NSMenuDelegate {
         menu.addItem(.separator())
 
         allScreensItem.target = self
-        batterySaverItem.target = self
-        pauseOnLockItem.target = self
         launchAtLoginItem.target = self
 
         menu.addItem(allScreensItem)
-        menu.addItem(batterySaverItem)
-        menu.addItem(pauseOnLockItem)
         menu.addItem(launchAtLoginItem)
 
         menu.addItem(.separator())
@@ -229,8 +208,6 @@ final class MenuBarController: NSObject, NSMenuDelegate {
         }
 
         allScreensItem.state = showOnAllScreens ? .on : .off
-        batterySaverItem.state = batterySaverFps ? .on : .off
-        pauseOnLockItem.state = pauseVisualsOnLock ? .on : .off
 
         refreshLaunchAtLoginState()
     }
@@ -314,18 +291,6 @@ final class MenuBarController: NSObject, NSMenuDelegate {
         showOnAllScreens.toggle()
         refreshMenuState()
         delegate?.menuBarDidToggleShowOnAllScreens(showOnAllScreens)
-    }
-
-    @objc private func handleToggleBatterySaver() {
-        batterySaverFps.toggle()
-        refreshMenuState()
-        delegate?.menuBarDidToggleBatterySaverFps(batterySaverFps)
-    }
-
-    @objc private func handleTogglePauseOnLock() {
-        pauseVisualsOnLock.toggle()
-        refreshMenuState()
-        delegate?.menuBarDidTogglePauseVisualsOnLock(pauseVisualsOnLock)
     }
 
     @objc private func handleToggleLaunchAtLogin() {

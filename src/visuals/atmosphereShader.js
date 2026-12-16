@@ -90,14 +90,7 @@ export class AtmosphereRenderer {
           gl.useProgram(pass.handle);
           gl.uniform1i(pass.uniforms[name], slot);
         }
-        gl.activeTexture(gl.TEXTURE0 + slot);
-        const texture = gl.createTexture();
-        this.textures.push(texture);
-        gl.bindTexture(gl.TEXTURE_2D, texture);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+        this.initTexture(slot);
       }
       gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
       this.maxSize = gl.getParameter(gl.MAX_TEXTURE_SIZE);
@@ -124,6 +117,17 @@ export class AtmosphereRenderer {
     }
   }
 
+  initTexture(slot) {
+    const { gl } = this;
+    gl.activeTexture(gl.TEXTURE0 + slot);
+    const texture = this.textures[slot] = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, texture);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+  }
+
   target(slot, w, h) {
     const {gl} = this;
     const target = this.targets[slot] ??= gl.createFramebuffer();
@@ -134,13 +138,28 @@ export class AtmosphereRenderer {
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   }
 
+  releaseTargets() {
+    if (this.disposed || this.contextLost || !this.cloudWidth) return;
+    const { gl } = this;
+    for (const slot of [units.uClouds, units.uCoast, units.uBolt]) {
+      gl.deleteTexture(this.textures[slot]);
+      this.initTexture(slot);
+      if (this.targets[slot]) {
+        gl.deleteFramebuffer(this.targets[slot]);
+        this.targets[slot] = null;
+      }
+    }
+    this.bolt = null;
+    this.cloudWidth = 0;
+  }
+
   resize(width, height, dpr) {
     const {gl, canvas} = this;
     const ratio = Math.min(dpr, this.maxSize / Math.max(width, height));
     const w = Math.max(1, Math.round(width * ratio)), h = Math.max(1, Math.round(height * ratio));
     if (canvas.width === w && canvas.height === h && this.cloudWidth) return;
-    canvas.width = w;
-    canvas.height = h;
+    if (canvas.width !== w) canvas.width = w;
+    if (canvas.height !== h) canvas.height = h;
     this.aspect = Math.min(2, w/h);
     this.cloudWidth = Math.min(1536, Math.ceil(w * .77));
     this.cloudHeight = Math.min(1024, Math.ceil(this.cloudWidth * .69 / this.aspect));

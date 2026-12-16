@@ -129,6 +129,7 @@ const MIXER_CHANNELS = [
 ];
 
 export default function StudioDock({
+  suspended,
   activeTab,
   onTabChange,
   isCollapsed,
@@ -158,7 +159,7 @@ export default function StudioDock({
   const [levels, setLevels] = useState({});
 
   useEffect(() => {
-    if (isCollapsed || activeTab !== 'mixer') return;
+    if (suspended || isCollapsed || activeTab !== 'mixer') return;
     if (!isPlaying || !audioEngine) {
       setLevels({});
       return;
@@ -170,7 +171,7 @@ export default function StudioDock({
     poll();
     const timer = window.setInterval(poll, 80);
     return () => window.clearInterval(timer);
-  }, [isCollapsed, activeTab, audioEngine, isPlaying]);
+  }, [suspended, isCollapsed, activeTab, audioEngine, isPlaying]);
 
   const hourlyEntries = useMemo(() => {
     if (!Array.isArray(hourlyForecast)) return [];

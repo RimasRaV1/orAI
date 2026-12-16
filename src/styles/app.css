@@ -99,6 +99,13 @@ input:focus-visible {
   isolation: isolate;
 }
 
+.app-root[data-paused="true"] *,
+.app-root[data-paused="true"] *::before,
+.app-root[data-paused="true"] *::after {
+  animation-play-state: paused !important;
+  transition: none !important;
+}
+
 .app-root.theme-day {
   --glass-bg: linear-gradient(180deg, rgba(16, 24, 38, 0.52) 0%, rgba(10, 16, 28, 0.62) 100%);
   --glass-bg-strong: linear-gradient(180deg, rgba(14, 22, 36, 0.72) 0%, rgba(8, 13, 24, 0.8) 100%);
