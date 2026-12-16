@@ -1,0 +1,72 @@
+orAI | Gamtos garsų šaltiniai
+
+Įrašai pažymėti CC0 1.0
+https://creativecommons.org/publicdomain/zero/1.0/
+
+„Freesound“ lauko įrašų ištraukos. Parinktos atkarpos, koreguoti dažniai,
+dinamika ir garsumas. Atkuriant įrašų pabaigos suliejamos su pradžiomis.
+Šie įrašai kuria ežero peizažą pagal orus. Jie nėra įrašyti kiekvienoje
+programoje pasirenkamoje vietovėje.
+
+Pušynas (pines) | bruno.auzet
+https://freesound.org/people/bruno.auzet/sounds/670307/
+
+Vėjas spygliuočiuose (wind) | lwdickens
+https://freesound.org/people/lwdickens/sounds/259968/
+
+Vėjo gūsiai pušyse (gusts) | nicotep
+https://freesound.org/people/nicotep/sounds/843927/
+
+Laukų šnaresys (grass) | bdvictor
+https://freesound.org/people/bdvictor/sounds/240914/
+
+Rudeniniai lapai (leaves) | Stek59
+https://freesound.org/people/Stek59/sounds/457318/
+
+Ežero vanduo (water) | kvgarlic
+https://freesound.org/people/kvgarlic/sounds/326097/
+
+Bangelės akmenuotoje pakrantėje (waves) | TRP
+https://freesound.org/people/TRP/sounds/568819/
+
+Vanduo po ledu (ice) | vhio
+https://freesound.org/people/vhio/sounds/790541/
+
+Snygis (snow) | florianreichelt
+https://freesound.org/people/florianreichelt/sounds/455929/
+
+Lašai ant lapų (drizzle) | Valerej.aif
+https://freesound.org/people/Valerej.aif/sounds/851873/
+
+Lietus (rain) | visionear
+https://freesound.org/people/visionear/sounds/573335/
+
+Liūtis (shower) | Q.K.
+https://freesound.org/people/Q.K./sounds/56311/
+
+Mišrūs krituliai (sleet) | khenshom
+https://freesound.org/people/khenshom/sounds/503280/
+
+Kruša (hail) | zecchi
+https://freesound.org/people/zecchi/sounds/436145/
+
+Miško paukščiai (birds) | bajko
+https://freesound.org/people/bajko/sounds/385280/
+
+Varlės (frogs) | musicbrain
+https://freesound.org/people/musicbrain/sounds/426461/
+
+Du griaustinio smūgiai (rumble, strike) | regosss
+https://freesound.org/people/regosss/sounds/238295/
+
+Tęstinis griaustinis (roll) | BlueDelta
+https://freesound.org/people/BlueDelta/sounds/446753/
+
+Liūties, miško paukščių ir griaustinio įrašų tarpinis šaltinis
+https://github.com/graphoflife/meditation-sounds/blob/main/CREDITS.md
+
+Pianinas (piano) | Versilian Studios, VS Chamber Orchestra Community Edition
+Sam Gossner, Simon Dalzell, Elan Hickler / Soundemote.
+Septynios atskiros pianino natos. Frazių seka sukurta programai „orAI“.
+https://github.com/sgossner/VSCO-2-CE/tree/master/Keys/Upright%20Piano
+https://github.com/sgossner/VSCO-2-CE/blob/master/LICENSE
