@@ -86,7 +86,8 @@ open macos/build/orAI.app
 
 Quit any running copy before rebuilding. The `mac` script builds both CPU architectures and signs the app locally. Use `npm run dev` to preview the interface in a browser.
 
-- `macos/Sources` handles windows, the menu bar, the keyboard shortcut and the local server.
+- `macos/Sources` handles windows, the menu bar, the keyboard shortcut and the local server on macOS.
+- `src-tauri/src` provides the lightweight Windows 11 shell (Tauri v2 + WebView2, Win32 `WorkerW` / 24H2+ Raised Desktop wallpaper layer, per-monitor DWM coverage pause, multi-monitor sync, `Ctrl+Shift+O` hotkey, System Tray menu and autostart). See [Windows 11 guide & GitHub Actions `.msi`/`.exe` build](docs/windows-11.md).
 - `src/services` handles weather, location search and landscape history.
 - `src/visuals` renders the WebGL2 scene. The textures are ready to use. If you change the panoramas, install FFmpeg and run `node tools/alpine-depth.mjs` to rebuild the depth map.
 - `src/audio` contains the recordings and the Web Audio mixer.

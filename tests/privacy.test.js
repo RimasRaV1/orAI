@@ -41,8 +41,11 @@ test('Paieška ir orai nenaudoja prisijungimo duomenų. NOAA negauna vietos', as
 });
 
 test('Programos langas leidžia duomenis gauti tik iš vietinio serverio ir trijų viešų adresų', () => {
+  const expectedConnectSrc = "'self' https://api.open-meteo.com https://geocoding-api.open-meteo.com https://services.swpc.noaa.gov";
   const swift = readFileSync(new URL('../macos/Sources/LocalWebServer.swift', import.meta.url), 'utf8');
   assert.match(swift,/host: \.ipv4\(\.loopback\)/);
-  assert.equal(swift.match(/connect-src ([^;]+)/)[1], "'self' https://api.open-meteo.com https://geocoding-api.open-meteo.com https://services.swpc.noaa.gov");
+  assert.equal(swift.match(/connect-src ([^;]+)/)[1], expectedConnectSrc);
+  const tauriConf = JSON.parse(readFileSync(new URL('../src-tauri/tauri.conf.json', import.meta.url), 'utf8'));
+  assert.equal(tauriConf.app.security.csp.match(/connect-src ([^;]+)/)[1], expectedConnectSrc);
   assert.doesNotMatch(readFileSync(new URL('../index.html', import.meta.url), 'utf8'), /(?:src|href)="https?:/);
 });

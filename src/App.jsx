@@ -45,6 +45,15 @@ function formatLocalClock() {
   return `${h}:${m}`;
 }
 
+function hasNativeDesktopBridge() {
+  if (typeof window === 'undefined') return false;
+  return Boolean(
+    window.webkit?.messageHandlers?.oraiDesktop ||
+      window.__TAURI_INTERNALS__?.invoke ||
+      window.__TAURI__?.core?.invoke
+  );
+}
+
 function parseDesktopConfig() {
   if (typeof window === 'undefined') {
     return {
@@ -56,7 +65,7 @@ function parseDesktopConfig() {
   }
 
   const params = new URLSearchParams(window.location.search);
-  const hasNativeBridge = Boolean(window.webkit?.messageHandlers?.oraiDesktop);
+  const hasNativeBridge = hasNativeDesktopBridge();
   const isDesktopApp = params.get('desktop') === '1' || hasNativeBridge;
   const isSecondaryDisplay = params.get('secondary') === '1';
 
@@ -110,9 +119,17 @@ function normalizeWallpaperView(rawView) {
 
 function postToNative(payload) {
   try {
-    window.webkit?.messageHandlers?.oraiDesktop?.postMessage(payload);
+    if (window.webkit?.messageHandlers?.oraiDesktop) {
+      window.webkit.messageHandlers.oraiDesktop.postMessage(payload);
+      return;
+    }
+    const tauriInvoke =
+      window.__TAURI_INTERNALS__?.invoke || window.__TAURI__?.core?.invoke;
+    if (typeof tauriInvoke === 'function') {
+      void Promise.resolve(tauriInvoke('desktop_message', { payload })).catch(() => {});
+    }
   } catch {
-    // Ignore when running outside native WKWebView host
+    // Ignore when running outside native desktop host
   }
 }
 
@@ -534,7 +551,7 @@ export default function App() {
   );
   const [fpsLimit, setFpsLimit] = useState(isDesktopApp ? 30 : 60);
   // A native view waits for its own window's first visibility report.
-  const [nativePaused, setNativePaused] = useState(() => Boolean(window.webkit?.messageHandlers?.oraiDesktop));
+  const [nativePaused, setNativePaused] = useState(() => hasNativeDesktopBridge());
   const [secondaryVisible, setSecondaryVisible] = useState(false);
   const [pageHidden, setPageHidden] = useState(() => document.hidden);
   const renderPaused = nativePaused || pageHidden;

@@ -22,3 +22,8 @@ macos/build/
 work/
 output/
 PROGRESS.md
+src-tauri/target/
+src-tauri/gen/
+*.msi
+*.nsis.zip
+
