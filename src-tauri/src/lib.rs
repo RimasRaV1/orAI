@@ -1,15 +1,20 @@
 mod coverage;
 mod manager;
+mod screensaver;
 mod state;
 mod tray;
 mod win32_wallpaper;
 
 use crate::manager::DesktopManager;
+use crate::screensaver::{
+    disable_screensaver, enable_screensaver, is_installed_and_active, parse_launch_mode,
+    run_screensaver_app, sync_installed_binary_if_active, LaunchMode,
+};
 use crate::state::{DesktopMessage, DesktopViewMode, Preferences};
 use crate::tray::{
     TrayController, MENU_ALL_SCREENS, MENU_AUTOSTART, MENU_LIVE_WEATHER, MENU_OPEN_SOURCE,
-    MENU_PRESET_PREFIX, MENU_QUIT, MENU_TOGGLE_CONTROL, MENU_TOGGLE_PLAY, MENU_VIEW_CENTER,
-    MENU_VIEW_CLEAN, MENU_VIEW_HUD,
+    MENU_PRESET_PREFIX, MENU_QUIT, MENU_SCREENSAVER, MENU_TOGGLE_CONTROL, MENU_TOGGLE_PLAY,
+    MENU_VIEW_CENTER, MENU_VIEW_CLEAN, MENU_VIEW_HUD,
 };
 use std::sync::Arc;
 use tauri::{AppHandle, Manager, RunEvent, WebviewWindow};
@@ -68,6 +73,22 @@ fn handle_tray_menu_event(app: &AppHandle, id: &str) {
         MENU_ALL_SCREENS => {
             manager.toggle_all_screens(app);
         }
+        MENU_SCREENSAVER => {
+            let currently_active = is_installed_and_active(app);
+            let result = if currently_active {
+                disable_screensaver(app)
+            } else {
+                enable_screensaver(app)
+            };
+            let actual_state = if result.is_ok() {
+                !currently_active
+            } else {
+                is_installed_and_active(app)
+            };
+            if let Some(tray) = app.try_state::<TrayController>() {
+                tray.update_screensaver(actual_state);
+            }
+        }
         MENU_AUTOSTART => {
             let autolaunch = app.autolaunch();
             let currently_enabled = autolaunch.is_enabled().unwrap_or(false);
@@ -98,6 +119,20 @@ fn handle_tray_menu_event(app: &AppHandle, id: &str) {
 }
 
 pub fn run() {
+    let launch_mode = parse_launch_mode(std::env::args());
+
+    if launch_mode == LaunchMode::ScreensaverPreview {
+        return;
+    }
+
+    let context = tauri::generate_context!();
+
+    if launch_mode == LaunchMode::ScreensaverRun {
+        run_screensaver_app(context);
+        return;
+    }
+
+    let open_control_on_start = launch_mode == LaunchMode::ScreensaverConfigure;
     let shortcut = Shortcut::new(Some(Modifiers::CONTROL | Modifiers::SHIFT), Code::KeyO);
 
     let app = tauri::Builder::default()
@@ -135,11 +170,14 @@ pub fn run() {
             let handle = app.handle();
             let prefs = Preferences::load(handle);
             let autostart_enabled = handle.autolaunch().is_enabled().unwrap_or(false);
+            sync_installed_binary_if_active(handle);
+            let screensaver_enabled = is_installed_and_active(handle);
 
             let tray = TrayController::create(
                 handle,
                 prefs.desktop_view,
                 prefs.show_on_all_screens,
+                screensaver_enabled,
                 autostart_enabled,
                 handle_tray_menu_event,
             )?;
@@ -149,12 +187,16 @@ pub fn run() {
             app.manage(Arc::clone(&manager));
             manager.start(handle);
 
+            if open_control_on_start {
+                manager.enter_control_mode(handle);
+            }
+
             // Register global Ctrl+Shift+O toggle; continue smoothly if another app holds it.
             let _ = handle.global_shortcut().register(shortcut);
 
             Ok(())
         })
-        .build(tauri::generate_context!())
+        .build(context)
         .expect("error while building orAI desktop application");
 
     app.run(|app_handle, event| {

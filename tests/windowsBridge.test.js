@@ -19,7 +19,7 @@ test('Tauri v2 Windows konfigūracija, piktogramos ir Win32 24H2 palaikymas paru
   assert.equal(tauriConf.productName, 'orAI');
   assert.equal(tauriConf.app.withGlobalTauri, true);
   assert.deepEqual(tauriConf.bundle.targets, ['msi', 'nsis']);
-  assert.deepEqual(capabilities.windows, ['main', 'secondary-*']);
+  assert.deepEqual(capabilities.windows, ['main', 'secondary-*', 'screensaver-*']);
 
   const requiredIcons = [
     '../src-tauri/icons/icon.ico',
@@ -42,4 +42,12 @@ test('Tauri v2 Windows konfigūracija, piktogramos ir Win32 24H2 palaikymas paru
   const coverageRs = readFileSync(new URL('../src-tauri/src/coverage.rs', import.meta.url), 'utf8');
   assert.match(coverageRs, /DWMWA_CLOAKED/);
   assert.match(coverageRs, /DWMWA_EXTENDED_FRAME_BOUNDS/);
+
+  const screensaverRs = readFileSync(new URL('../src-tauri/src/screensaver.rs', import.meta.url), 'utf8');
+  assert.match(screensaverRs, /SCRNSAVE\.EXE/);
+  assert.match(screensaverRs, /SPI_SETSCREENSAVEACTIVE/);
+  assert.match(screensaverRs, /GetLastInputInfo/);
+
+  const trayRs = readFileSync(new URL('../src-tauri/src/tray.rs', import.meta.url), 'utf8');
+  assert.match(trayRs, /Veikti ir kaip ekrano užsklanda/);
 });

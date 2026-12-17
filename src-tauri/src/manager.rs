@@ -14,6 +14,8 @@ use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindow, WebviewWindowBuilder}
 use tauri_plugin_opener::OpenerExt;
 
 pub const PRIMARY_WINDOW_LABEL: &str = "main";
+pub const WEBVIEW_BROWSER_ARGS: &str =
+    "--autoplay-policy=no-user-gesture-required --disable-background-timer-throttling";
 const OPEN_METEO_URL: &str = "https://open-meteo.com/";
 const VISIBILITY_POLL_MS: u64 = 300;
 
@@ -212,15 +214,12 @@ impl DesktopManager {
             let Some(primary) = state.primary.as_ref() else {
                 return;
             };
+            let hwnd_raw = primary.hwnd_raw;
+            let monitor = primary.monitor.clone();
             state.is_control_mode = false;
             let prev = state.previous_foreground_hwnd;
             state.previous_foreground_hwnd = 0;
-            (
-                primary.hwnd_raw,
-                primary.monitor.clone(),
-                state.desktop_view,
-                prev,
-            )
+            (hwnd_raw, monitor, state.desktop_view, prev)
         };
 
         if let Some(window) = app.get_webview_window(PRIMARY_WINDOW_LABEL) {
@@ -250,10 +249,9 @@ impl DesktopManager {
                 return;
             };
             state.desktop_view = view;
-            let prefs = Preferences {
-                desktop_view: state.desktop_view,
-                show_on_all_screens: state.show_on_all_screens,
-            };
+            let mut prefs = Preferences::load(app);
+            prefs.desktop_view = state.desktop_view;
+            prefs.show_on_all_screens = state.show_on_all_screens;
             prefs.save(app);
 
             let labels: Vec<String> = state.secondaries.values().map(|e| e.label.clone()).collect();
@@ -299,10 +297,9 @@ impl DesktopManager {
                 false
             } else {
                 state.show_on_all_screens = enabled;
-                let prefs = Preferences {
-                    desktop_view: state.desktop_view,
-                    show_on_all_screens: state.show_on_all_screens,
-                };
+                let mut prefs = Preferences::load(app);
+                prefs.desktop_view = state.desktop_view;
+                prefs.show_on_all_screens = state.show_on_all_screens;
                 prefs.save(app);
                 true
             }
@@ -835,9 +832,7 @@ fn build_wallpaper_window(
         });
 
     #[cfg(windows)]
-    let builder = builder.additional_browser_args(
-        "--autoplay-policy=no-user-gesture-required --disable-background-timer-throttling",
-    );
+    let builder = builder.additional_browser_args(WEBVIEW_BROWSER_ARGS);
 
     builder.build()
 }
@@ -852,11 +847,11 @@ fn raw_hwnd(_window: &WebviewWindow) -> isize {
     0
 }
 
-fn eval_js(window: &WebviewWindow, script: &str) {
+pub(crate) fn eval_js(window: &WebviewWindow, script: &str) {
     let _ = window.eval(script);
 }
 
-fn push_synced_state(window: &WebviewWindow, json: &str) {
+pub(crate) fn push_synced_state(window: &WebviewWindow, json: &str) {
     eval_js(
         window,
         &format!(
@@ -866,7 +861,7 @@ fn push_synced_state(window: &WebviewWindow, json: &str) {
     );
 }
 
-fn js_string_literal(value: &str) -> String {
+pub(crate) fn js_string_literal(value: &str) -> String {
     match serde_json::to_string(value) {
         Ok(encoded) => encoded
             .replace('\u{2028}', "\\u2028")

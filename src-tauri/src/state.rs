@@ -66,6 +66,10 @@ pub struct Preferences {
     pub desktop_view: DesktopViewMode,
     #[serde(default)]
     pub show_on_all_screens: bool,
+    #[serde(default)]
+    pub previous_screensaver: Option<String>,
+    #[serde(default)]
+    pub previous_screensaver_active: Option<String>,
 }
 
 impl Default for Preferences {
@@ -73,6 +77,8 @@ impl Default for Preferences {
         Self {
             desktop_view: DesktopViewMode::WallpaperCenter,
             show_on_all_screens: false,
+            previous_screensaver: None,
+            previous_screensaver_active: None,
         }
     }
 }

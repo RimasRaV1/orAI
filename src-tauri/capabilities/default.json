@@ -2,7 +2,7 @@
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
   "description": "Minimal capabilities for orAI primary and secondary wallpaper windows.",
-  "windows": ["main", "secondary-*"],
+  "windows": ["main", "secondary-*", "screensaver-*"],
   "permissions": [
     "core:default"
   ]

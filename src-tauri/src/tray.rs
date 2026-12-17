@@ -20,6 +20,7 @@ pub const MENU_VIEW_CENTER: &str = "view_center";
 pub const MENU_VIEW_HUD: &str = "view_hud";
 pub const MENU_LIVE_WEATHER: &str = "live_weather";
 pub const MENU_ALL_SCREENS: &str = "all_screens";
+pub const MENU_SCREENSAVER: &str = "screensaver";
 pub const MENU_AUTOSTART: &str = "autostart";
 pub const MENU_QUIT: &str = "quit";
 pub const MENU_PRESET_PREFIX: &str = "preset:";
@@ -35,6 +36,7 @@ struct TrayHandles {
     live_weather: CheckMenuItem<Wry>,
     presets: HashMap<String, CheckMenuItem<Wry>>,
     all_screens: CheckMenuItem<Wry>,
+    screensaver: CheckMenuItem<Wry>,
     autostart: CheckMenuItem<Wry>,
     last_playing_icon: Option<bool>,
 }
@@ -48,6 +50,7 @@ impl TrayController {
         app: &AppHandle,
         desktop_view: DesktopViewMode,
         show_on_all_screens: bool,
+        screensaver_enabled: bool,
         autostart_enabled: bool,
         on_menu_id: F,
     ) -> tauri::Result<Self>
@@ -113,6 +116,13 @@ impl TrayController {
                 .checked(show_on_all_screens)
                 .build(app)?;
 
+        let screensaver = CheckMenuItemBuilder::with_id(
+            MENU_SCREENSAVER,
+            "Veikti ir kaip ekrano užsklanda",
+        )
+        .checked(screensaver_enabled)
+        .build(app)?;
+
         let autostart = CheckMenuItemBuilder::with_id(MENU_AUTOSTART, "Paleisti kartu su Windows")
             .checked(autostart_enabled)
             .build(app)?;
@@ -136,6 +146,7 @@ impl TrayController {
             .item(&scenarios_submenu)
             .item(&sep2)
             .item(&all_screens)
+            .item(&screensaver)
             .item(&autostart)
             .item(&sep3)
             .item(&quit_item)
@@ -165,6 +176,7 @@ impl TrayController {
                 live_weather,
                 presets,
                 all_screens,
+                screensaver,
                 autostart,
                 last_playing_icon: Some(false),
             }),
@@ -239,6 +251,13 @@ impl TrayController {
             return;
         };
         let _ = h.all_screens.set_checked(enabled);
+    }
+
+    pub fn update_screensaver(&self, enabled: bool) {
+        let Ok(h) = self.handles.lock() else {
+            return;
+        };
+        let _ = h.screensaver.set_checked(enabled);
     }
 
     pub fn update_autostart(&self, enabled: bool) {
