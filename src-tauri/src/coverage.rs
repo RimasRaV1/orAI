@@ -17,6 +17,7 @@ impl Rect {
         }
     }
 
+    #[allow(dead_code)]
     pub const fn from_xywh(x: i32, y: i32, width: i32, height: i32) -> Self {
         Self {
             left: x,

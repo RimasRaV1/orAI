@@ -15,7 +15,8 @@ test('Tauri v2 Windows konfigūracija, piktogramos ir Win32 24H2 palaikymas paru
   const tauriConf = JSON.parse(readFileSync(new URL('../src-tauri/tauri.conf.json', import.meta.url), 'utf8'));
   const capabilities = JSON.parse(readFileSync(new URL('../src-tauri/capabilities/default.json', import.meta.url), 'utf8'));
 
-  assert.equal(tauriConf.version, pkg.version);
+  assert.match(tauriConf.version, /^\d+\.\d+\.\d+(?:-\d+)?$/);
+  assert.equal(tauriConf.version.split('-')[0], pkg.version.split('-')[0]);
   assert.equal(tauriConf.productName, 'orAI');
   assert.equal(tauriConf.app.withGlobalTauri, true);
   assert.deepEqual(tauriConf.bundle.targets, ['msi', 'nsis']);

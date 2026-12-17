@@ -1,6 +1,6 @@
 [package]
 name = "orai-desktop"
-version = "1.0.0-beta.2"
+version = "1.0.0"
 description = "Gyvas ežero darbalaukio fonas ir gamtos garsai pagal vietovės orus."
 authors = ["orAI"]
 license = "MIT"

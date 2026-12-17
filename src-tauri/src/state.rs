@@ -124,6 +124,7 @@ pub struct AtmosphereTelemetry {
     pub sound_label_lt: String,
     pub source: String,
     pub preset_id: Option<String>,
+    #[allow(dead_code)]
     pub desktop_mode: String,
     pub season_label_lt: String,
     pub surface_cover_label_lt: String,
