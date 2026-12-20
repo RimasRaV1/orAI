@@ -51,4 +51,10 @@ test('Tauri v2 Windows konfigūracija, piktogramos ir Win32 24H2 palaikymas paru
 
   const trayRs = readFileSync(new URL('../src-tauri/src/tray.rs', import.meta.url), 'utf8');
   assert.match(trayRs, /Veikti ir kaip ekrano užsklanda/);
+  assert.match(trayRs, /MENU_CHECK_UPDATES/);
+  assert.match(trayRs, /Tikrinti atnaujinimus/);
+
+  const updatesRs = readFileSync(new URL('../src-tauri/src/updates.rs', import.meta.url), 'utf8');
+  assert.match(updatesRs, /https:\/\/api\.github\.com\/repos\/RimasRaV1\/orAI\/releases/);
+  assert.match(updatesRs, /https:\/\/github\.com\/RimasRaV1\/orAI\/releases/);
 });

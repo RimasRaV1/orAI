@@ -78,4 +78,8 @@ test('Android CI workflow runs zipalign before v2/v3 apksigner and verifies sign
   assert.ok(verifyIdx > signIdx, 'apksigner verify must run AFTER signing');
   assert.match(workflow, /--v2-signing-enabled true/);
   assert.match(workflow, /--v3-signing-enabled true/);
+
+  const releaseInfo = read('android/app/src/main/java/lt/orai/live/ReleaseInfo.kt');
+  assert.match(releaseInfo, /const val REPO = "RimasRaV1\/orAI"/);
+  assert.match(releaseInfo, /api\.github\.com\/repos\/\$REPO\/releases/);
 });

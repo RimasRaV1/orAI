@@ -22,6 +22,7 @@ pub const MENU_LIVE_WEATHER: &str = "live_weather";
 pub const MENU_ALL_SCREENS: &str = "all_screens";
 pub const MENU_SCREENSAVER: &str = "screensaver";
 pub const MENU_AUTOSTART: &str = "autostart";
+pub const MENU_CHECK_UPDATES: &str = "check_updates";
 pub const MENU_QUIT: &str = "quit";
 pub const MENU_PRESET_PREFIX: &str = "preset:";
 
@@ -38,6 +39,7 @@ struct TrayHandles {
     all_screens: CheckMenuItem<Wry>,
     screensaver: CheckMenuItem<Wry>,
     autostart: CheckMenuItem<Wry>,
+    check_updates: MenuItem<Wry>,
     last_playing_icon: Option<bool>,
 }
 
@@ -127,6 +129,12 @@ impl TrayController {
             .checked(autostart_enabled)
             .build(app)?;
 
+        let check_updates = MenuItemBuilder::with_id(
+            MENU_CHECK_UPDATES,
+            format!("Tikrinti atnaujinimus (v{})", crate::updates::CURRENT_VERSION),
+        )
+        .build(app)?;
+
         let quit_item = MenuItemBuilder::with_id(MENU_QUIT, "Išeiti iš orAI").build(app)?;
 
         let sep1 = PredefinedMenuItem::separator(app)?;
@@ -149,6 +157,7 @@ impl TrayController {
             .item(&screensaver)
             .item(&autostart)
             .item(&sep3)
+            .item(&check_updates)
             .item(&quit_item)
             .build()?;
 
@@ -178,6 +187,7 @@ impl TrayController {
                 all_screens,
                 screensaver,
                 autostart,
+                check_updates,
                 last_playing_icon: Some(false),
             }),
         })
@@ -265,5 +275,13 @@ impl TrayController {
             return;
         };
         let _ = h.autostart.set_checked(enabled);
+    }
+
+    pub fn update_check_label(&self, label: &str, enabled: bool) {
+        let Ok(h) = self.handles.lock() else {
+            return;
+        };
+        let _ = h.check_updates.set_text(label);
+        let _ = h.check_updates.set_enabled(enabled);
     }
 }

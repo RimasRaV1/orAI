@@ -3,6 +3,7 @@ mod manager;
 mod screensaver;
 mod state;
 mod tray;
+mod updates;
 mod win32_wallpaper;
 
 use crate::manager::DesktopManager;
@@ -12,10 +13,11 @@ use crate::screensaver::{
 };
 use crate::state::{DesktopMessage, DesktopViewMode, Preferences};
 use crate::tray::{
-    TrayController, MENU_ALL_SCREENS, MENU_AUTOSTART, MENU_LIVE_WEATHER, MENU_OPEN_SOURCE,
-    MENU_PRESET_PREFIX, MENU_QUIT, MENU_SCREENSAVER, MENU_TOGGLE_CONTROL, MENU_TOGGLE_PLAY,
-    MENU_VIEW_CENTER, MENU_VIEW_CLEAN, MENU_VIEW_HUD,
+    TrayController, MENU_ALL_SCREENS, MENU_AUTOSTART, MENU_CHECK_UPDATES, MENU_LIVE_WEATHER,
+    MENU_OPEN_SOURCE, MENU_PRESET_PREFIX, MENU_QUIT, MENU_SCREENSAVER, MENU_TOGGLE_CONTROL,
+    MENU_TOGGLE_PLAY, MENU_VIEW_CENTER, MENU_VIEW_CLEAN, MENU_VIEW_HUD,
 };
+use crate::updates::{check_for_updates, schedule_startup_check};
 use std::sync::Arc;
 use tauri::{AppHandle, Manager, RunEvent, WebviewWindow};
 use tauri_plugin_autostart::{MacosLauncher, ManagerExt as AutostartManagerExt};
@@ -102,6 +104,9 @@ fn handle_tray_menu_event(app: &AppHandle, id: &str) {
                     tray.update_autostart(!currently_enabled);
                 }
             }
+        }
+        MENU_CHECK_UPDATES => {
+            check_for_updates(app, true);
         }
         MENU_QUIT => {
             let app_clone = app.clone();
@@ -193,6 +198,9 @@ pub fn run() {
 
             // Register global Ctrl+Shift+O toggle; continue smoothly if another app holds it.
             let _ = handle.global_shortcut().register(shortcut);
+
+            // Silently check GitHub Releases once after startup.
+            schedule_startup_check(handle);
 
             Ok(())
         })
