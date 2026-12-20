@@ -165,6 +165,8 @@ input:focus-visible {
   padding-top: calc(24px + max(var(--macos-top-inset, 40px), env(safe-area-inset-top, 0px)));
 }
 
+html[data-platform="windows"] { --macos-top-inset: 0px; }
+
 /* Shared Apple Liquid Glass Surface */
 
 .glass-surface {
@@ -422,7 +424,7 @@ input:focus-visible {
   color: rgba(255, 255, 255, 0.9);
 }
 
-/* Centered macOS Lock Screen / Sonoma Aerial View (wallpaper-center - ZERO box!) */
+/* Centered weather text is drawn directly over the landscape. */
 
 .desktop-center-overlay {
   position: fixed;
@@ -444,10 +446,6 @@ input:focus-visible {
   font-weight: 500;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.9);
-  text-shadow:
-    0 2px 16px rgba(0, 0, 0, 0.36),
-    0 1px 4px rgba(0, 0, 0, 0.24);
   margin-bottom: 4px;
 }
 
@@ -459,11 +457,6 @@ input:focus-visible {
   letter-spacing: -0.045em;
   font-variant-numeric: tabular-nums;
   padding-left: 0.14em;
-  color: rgba(255, 255, 255, 0.98);
-  text-shadow:
-    0 6px 36px rgba(0, 0, 0, 0.28),
-    0 2px 12px rgba(0, 0, 0, 0.2),
-    0 1px 4px rgba(0, 0, 0, 0.16);
 }
 
 .desktop-center-whisper {
@@ -476,10 +469,6 @@ input:focus-visible {
   font-size: 13.5px;
   font-weight: 500;
   letter-spacing: 0.005em;
-  color: rgba(255, 255, 255, 0.88);
-  text-shadow:
-    0 2px 14px rgba(0, 0, 0, 0.38),
-    0 1px 4px rgba(0, 0, 0, 0.26);
 }
 
 .desktop-center-sep {
@@ -487,11 +476,7 @@ input:focus-visible {
 }
 
 .desktop-center-kp {
-  color: #5eead4;
   font-weight: 600;
-  text-shadow:
-    0 0 14px rgba(45, 245, 190, 0.45),
-    0 2px 12px rgba(0, 0, 0, 0.42);
 }
 
 .desktop-center-pulse-dot {
@@ -1927,7 +1912,29 @@ input:focus-visible {
   opacity: 0.9;
   white-space: nowrap;
 }
-.desktop-center-overlay > .data-source { margin-top: 6px; }
+/* Day and night defaults apply only until the first rendered sample. */
+.desktop-center-overlay > * {
+  color: #fff;
+  text-shadow: 0 1px 2px rgb(1 10 20 / 48%);
+}
+.theme-day .desktop-center-overlay > :not([data-ink]),
+.desktop-center-overlay > [data-ink="navy"],
+.desktop-center-overlay > [data-ink="black"] {
+  color: #0c1f2f;
+  text-shadow: 0 1px 1px rgb(255 255 255 / 28%);
+}
+.desktop-center-overlay > [data-ink="black"] { color: #000; }
+.desktop-center-overlay > .data-source {
+  margin-top: 6px;
+  opacity: 1;
+}
+.desktop-center-overlay > [data-ink="outlined"] {
+  text-shadow: 0 0 1px #03101f, 0 1px 2px #03101fa6;
+}
+.desktop-center-overlay :is([data-ink="navy"],[data-ink="black"]) .desktop-center-pulse-dot {
+  background: #005950;
+  box-shadow: none;
+}
 .modal-status-msg.is-error {
   color: #fca5a5;
 }
@@ -2002,18 +2009,31 @@ input:focus-visible {
   }
 }
 
-/* Local exposure behind the readout only. The clean view stays unobstructed. */
-.desktop-center-overlay::before {
-  content: "";
+.language-picker {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 40px;
+  padding: 0 12px;
+  border-radius: var(--radius-pill);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+.language-picker select {
   position: absolute;
-  inset: -80% -14% -82%;
-  z-index: -1;
-  background: radial-gradient(ellipse closest-side, rgba(5, 16, 34, .32) 0%, rgba(5, 16, 34, .24) 50%, transparent 100%);
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
 }
-.theme-day .desktop-center-overlay::before {
-  background: radial-gradient(ellipse closest-side, rgba(8, 27, 48, .5) 0%, rgba(8, 27, 48, .41) 49%, transparent 100%);
+.language-picker:hover { background: var(--glass-bg-hover); }
+.language-picker:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (max-width: 1120px) {
+  .desktop-control .desktop-exit-btn span:not(.kbd-hint) { display: none; }
+  .desktop-control .top-bar { gap: 8px; }
 }
-.desktop-center-eyebrow, .desktop-center-whisper {
-  color: #fff;
-  text-shadow: 0 1px 3px #071729d9, 0 2px 12px #051222b3;
+@media (max-width: 940px) {
+  .desktop-control .desktop-view-btn span, .desktop-control .status-badge { display: none; }
 }

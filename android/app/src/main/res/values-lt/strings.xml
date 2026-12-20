@@ -1,0 +1,5 @@
+<resources>
+    <string name="description">Kalnų ežeras, kuris keičiasi pagal vietos orus ir paros laiką.</string>
+    <string name="widget_sound">Įjungti arba išjungti gamtos garsą</string>
+    <string name="widget_expand">Išskleisti arba sutraukti prognozę</string>
+</resources>

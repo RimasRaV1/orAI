@@ -1,0 +1,142 @@
+name: Android APK Release (Signed v2/v3)
+
+on:
+  push:
+    branches:
+      - main
+      - master
+    paths:
+      - "android/**"
+      - ".github/workflows/android-release.yml"
+    tags:
+      - "v*"
+      - "android-v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-android-apk:
+    name: Build & Sign orAI Android APK
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Gradle cache
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Set up Android SDK (API 36 & Build-Tools 36)
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android 36 SDK platform and build-tools
+        run: |
+          yes | sdkmanager --licenses > /dev/null || true
+          sdkmanager "platforms;android-36" "build-tools;36.0.0"
+
+      - name: Ensure gradlew is executable
+        run: chmod +x android/gradlew
+
+      - name: Run Android JUnit unit tests (Parallax, Widget, Contrast, Dial, Scene)
+        working-directory: android
+        run: ./gradlew testDebugUnitTest --stacktrace
+
+      - name: Build Android Release APK
+        working-directory: android
+        run: ./gradlew assembleRelease --stacktrace
+
+      - name: Align (zipalign) and Sign APK with v1 + v2 + v3 schemes (Android 17 ready)
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          BUILD_TOOLS="${ANDROID_HOME}/build-tools/36.0.0"
+          OUT_DIR="${RUNNER_TEMP}/android-release"
+          mkdir -p "${OUT_DIR}"
+
+          RAW_APK=$(find android/app/build/outputs/apk/release -name "*.apk" | head -n 1)
+          if [ -z "${RAW_APK}" ]; then
+            echo "ERROR: No release APK found!"
+            exit 1
+          fi
+          echo "Found built APK: ${RAW_APK}"
+
+          KEYSTORE_PATH="${RUNNER_TEMP}/orai-release.p12"
+          if [ -n "${ANDROID_KEYSTORE_BASE64}" ]; then
+            echo "Using repository signing keystore from GitHub Secrets..."
+            echo "${ANDROID_KEYSTORE_BASE64}" | base64 -d > "${KEYSTORE_PATH}"
+            KS_PASS="${ANDROID_KEYSTORE_PASSWORD}"
+            KEY_ALIAS="${ANDROID_KEY_ALIAS:-orai}"
+            KEY_PASS="${ANDROID_KEY_PASSWORD:-${ANDROID_KEYSTORE_PASSWORD}}"
+          else
+            echo "No ANDROID_KEYSTORE_BASE64 secret configured — generating a valid RSA-2048 PKCS12 release keystore..."
+            KS_PASS="orai-release-signing-key"
+            KEY_ALIAS="orai"
+            KEY_PASS="${KS_PASS}"
+            keytool -genkeypair -v \
+              -keystore "${KEYSTORE_PATH}" \
+              -storetype PKCS12 \
+              -alias "${KEY_ALIAS}" \
+              -keyalg RSA \
+              -keysize 2048 \
+              -validity 10000 \
+              -storepass "${KS_PASS}" \
+              -keypass "${KEY_PASS}" \
+              -dname "CN=orAI Live Wallpaper, OU=Open Source, O=orAI, L=Siauliai, C=LT"
+          fi
+
+          # CRITICAL: zipalign MUST run BEFORE apksigner so APK Signature Scheme v2/v3
+          # SHA-256 digests match the final archive byte-for-byte on Android 11-17.
+          ALIGNED_APK="${RUNNER_TEMP}/aligned.apk"
+          SIGNED_APK="${OUT_DIR}/orAI-Live-Wallpaper.apk"
+
+          "${BUILD_TOOLS}/zipalign" -p -f -v 4 "${RAW_APK}" "${ALIGNED_APK}"
+
+          "${BUILD_TOOLS}/apksigner" sign \
+            --ks "${KEYSTORE_PATH}" \
+            --ks-pass "pass:${KS_PASS}" \
+            --ks-key-alias "${KEY_ALIAS}" \
+            --key-pass "pass:${KEY_PASS}" \
+            --v1-signing-enabled true \
+            --v2-signing-enabled true \
+            --v3-signing-enabled true \
+            --v4-signing-enabled false \
+            --out "${SIGNED_APK}" \
+            "${ALIGNED_APK}"
+
+          echo "Verifying APK Signature Scheme v1/v2/v3 integrity..."
+          "${BUILD_TOOLS}/apksigner" verify --verbose --print-certs "${SIGNED_APK}"
+
+          (cd "${OUT_DIR}" && sha256sum orAI-Live-Wallpaper.apk > SHA256SUMS.txt)
+          cat "${OUT_DIR}/SHA256SUMS.txt"
+
+          rm -f "${KEYSTORE_PATH}" "${ALIGNED_APK}"
+
+      - name: Upload signed Android APK as workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: orAI-Android-APK
+          path: |
+            ${{ runner.temp }}/android-release/orAI-Live-Wallpaper.apk
+            ${{ runner.temp }}/android-release/SHA256SUMS.txt
+          retention-days: 30
+
+      - name: Publish Android APK to GitHub Release (on tag)
+        if: startsWith(github.ref, 'refs/tags/v') || startsWith(github.ref, 'refs/tags/android-v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            ${{ runner.temp }}/android-release/orAI-Live-Wallpaper.apk
+            ${{ runner.temp }}/android-release/SHA256SUMS.txt
+          generate_release_notes: true

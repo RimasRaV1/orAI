@@ -1,3 +1,4 @@
+import { createReadoutSampler } from './readoutContrast';
 import { lighting } from './lighting';
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import { createFrameLoop } from './frameLoop';
@@ -552,6 +553,7 @@ function render2DSkyFallback(ctx, width, height, horizonY, pal, time, stormBoost
 }
 
 export default function WeatherCanvas({
+  readoutRef,
   weather,
   profile,
   audioEngine,
@@ -754,6 +756,7 @@ export default function WeatherCanvas({
       ripples48,
     };
 
+    const sampleReadout = createReadoutSampler();
     const renderFrame = (now, dt) => {
       time += dt;
 
@@ -1615,6 +1618,10 @@ export default function WeatherCanvas({
           fxCtx.restore();
         }
         fxCtx.restore();
+      }
+      // Ignore transient lightning, which would otherwise invert the text.
+      if (readoutRef?.current && totalFlash < .02) {
+        sampleReadout(now, readoutRef.current, webglActive ? glCanvas : null, fxCanvas);
       }
     };
 

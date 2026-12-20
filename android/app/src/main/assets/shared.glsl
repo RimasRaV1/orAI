@@ -1,0 +1,14 @@
+#version 300 es
+precision highp float;
+precision highp sampler3D;
+in vec2 vUv;
+out vec4 fragColor;
+uniform sampler3D uVolume;
+uniform float uTime;
+uniform float uWindScroll;
+uniform float uCloud;
+uniform float uRain;
+uniform float uSnow;
+uniform float uAspect;
+uniform vec2 uSun;
+uniform vec3 uParallax;

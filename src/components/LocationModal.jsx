@@ -1,3 +1,4 @@
+import { useLanguage } from '../lang/Language.jsx';
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
   IconSearch,
@@ -17,6 +18,7 @@ export default function LocationModal({
   onClose,
   onSelectLocation,
 }) {
+  const { t, language } = useLanguage();
   const [query, setQuery] = useState('');
   const [results, setResults] = useState([]);
   const [isSearching, setIsSearching] = useState(false);
@@ -73,14 +75,14 @@ export default function LocationModal({
 
     const timer = setTimeout(async () => {
       try {
-        const list = await searchLocations(trimmed);
+        const list = await searchLocations(trimmed, language);
         if (!cancelled) {
           setResults(list);
         }
       } catch (err) {
         if (!cancelled) {
           setResults([]);
-          setStatusError(err?.message || 'Nepavyko atlikti miestų paieškos');
+          setStatusError(err?.message?.startsWith('Vietovių paieška nepavyko (HTTP ') ? err.message : 'Nepavyko atlikti miestų paieškos');
         }
       } finally {
         if (!cancelled) {
@@ -93,7 +95,7 @@ export default function LocationModal({
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [query, isOpen]);
+  }, [query, isOpen, language]);
 
   if (!isOpen) {
     return null;
@@ -160,7 +162,7 @@ export default function LocationModal({
       className="modal-backdrop"
       role="dialog"
       aria-modal="true"
-      aria-label="Vietovės pasirinkimas"
+      aria-label={t('Vietovės pasirinkimas')}
       onClick={(event) => {
         if (event.target === event.currentTarget) {
           onClose();
@@ -169,12 +171,12 @@ export default function LocationModal({
     >
       <div className="modal-panel">
         <div className="modal-header">
-          <h2 className="modal-title">Pasirinkti vietovę</h2>
+          <h2 className="modal-title">{t('Pasirinkti vietovę')}</h2>
           <button
             type="button"
             className="modal-close-btn"
             onClick={onClose}
-            aria-label="Uždaryti langą"
+            aria-label={t('Uždaryti langą')}
           >
             <IconX size={18} stroke={1.9} />
           </button>
@@ -187,10 +189,10 @@ export default function LocationModal({
               ref={inputRef}
               type="text"
               className="search-input"
-              placeholder="Ieškoti miesto pasaulyje (pvz., Kaunas, Oslas, Londonas)..."
+              placeholder={t('Ieškoti miesto pasaulyje (pvz., Kaunas, Oslas, Londonas)...')}
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              aria-label="Ieškoti miesto"
+              aria-label={t('Ieškoti miesto')}
             />
           </div>
 
@@ -199,30 +201,28 @@ export default function LocationModal({
             className="gps-btn"
             onClick={handleUseGps}
             disabled={isLocating}
-            title="Nustatyti mano vietą pagal GPS"
+            title={t('Nustatyti mano vietą pagal GPS')}
           >
             <IconCurrentLocation size={16} stroke={1.9} />
-            <span>{isLocating ? 'Ieškoma...' : 'Mano vieta'}</span>
+            <span>{isLocating ? t('Ieškoma...') : t('Mano vieta')}</span>
           </button>
         </div>
 
         <p className="modal-status-msg">
-          „Open-Meteo“ gauna paieškos tekstą ir pasirinktos vietovės koordinates.
-          Pasirinkus „Mano vieta“, koordinatės suapvalinamos iki 0,01°.
-          Paskutinė vietovė išsaugoma šiame įrenginyje.
+          {t('„Open-Meteo“ gauna paieškos tekstą ir pasirinktos vietovės koordinates. Pasirinkus „Mano vieta“, koordinatės suapvalinamos iki 0,01°. Paskutinė vietovė išsaugoma šiame įrenginyje.')}
         </p>
 
         {statusError && (
           <p className="modal-status-msg is-error" role="alert">
-            {statusError}
+            {t(statusError)}
           </p>
         )}
 
         {query.trim().length >= 2 && (
           <div>
-            <p className="modal-section-label">Paieškos rezultatai · GeoNames per Open-Meteo</p>
+            <p className="modal-section-label">{t('Paieškos rezultatai · GeoNames per Open-Meteo')}</p>
             {isSearching ? (
-              <p className="modal-status-msg">Ieškoma vietovių...</p>
+              <p className="modal-status-msg">{t('Ieškoma vietovių...')}</p>
             ) : results.length > 0 ? (
               <div className="search-results-list">
                 {results.map((item) => (
@@ -246,14 +246,14 @@ export default function LocationModal({
               </div>
             ) : (
               <p className="modal-status-msg">
-                Vietovių pagal užklausą &quot;{query.trim()}&quot; nerasta.
+                {language === 'en' ? `No results for “${query.trim()}”.` : `Vietovių pagal užklausą „${query.trim()}“ nerasta.`}
               </p>
             )}
           </div>
         )}
 
         <div>
-          <p className="modal-section-label">Atrinktos vietovės</p>
+          <p className="modal-section-label">{t('Atrinktos vietovės')}</p>
           <div className="curated-grid">
             {CURATED_LOCATIONS.map((city) => {
               const active = isSameLocation(city);
@@ -265,7 +265,7 @@ export default function LocationModal({
                   onClick={() => handlePick(city)}
                 >
                   <IconMapPin size={14} stroke={1.8} />
-                  <span>{city.name}</span>
+                  <span>{t(city.name)}</span>
                 </button>
               );
             })}

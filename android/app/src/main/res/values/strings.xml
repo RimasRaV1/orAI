@@ -1,0 +1,7 @@
+<resources>
+    <string name="description">A mountain lake that follows your local weather and daylight.</string>
+    <string name="no_temp" translatable="false">--°</string>
+    <string name="widget_name" translatable="false">orAI</string>
+    <string name="widget_sound">Toggle nature sounds</string>
+    <string name="widget_expand">Expand or collapse forecast</string>
+</resources>

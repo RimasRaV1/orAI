@@ -1,3 +1,4 @@
+import { useLanguage } from '../lang/Language.jsx';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   IconClock,
@@ -97,14 +98,14 @@ function formatPresetBadge(preset) {
   return `${rounded > 0 ? '+' : ''}${rounded}°C`;
 }
 
-function formatHourLabel(timestamp) {
+function formatHourLabel(timestamp, language) {
   if (!timestamp) return '--:--';
   const str = String(timestamp);
   const match = str.match(/T(\d{2}:\d{2})/);
   if (match) return match[1];
   const date = new Date(str);
   if (!Number.isNaN(date.getTime())) {
-    return date.toLocaleTimeString('lt-LT', { hour: '2-digit', minute: '2-digit' });
+    return date.toLocaleTimeString(language === 'en' ? 'en-GB' : 'lt-LT', { hour: '2-digit', minute: '2-digit' });
   }
   return str.slice(11, 16) || '--:--';
 }
@@ -156,6 +157,7 @@ export default function StudioDock({
   onSelectPreset,
   onSimControlChange,
 }) {
+  const { t, language } = useLanguage();
   const [levels, setLevels] = useState({});
 
   useEffect(() => {
@@ -180,11 +182,11 @@ export default function StudioDock({
       return {
         index,
         weather: item,
-        hourLabel: formatHourLabel(item.timestamp),
+        hourLabel: formatHourLabel(item.timestamp, language),
         energyPct: Math.max(10, Math.round((mapped.stormEnergy ?? 0) * 100)),
       };
     });
-  }, [hourlyForecast]);
+  }, [hourlyForecast, language]);
 
   const currentEnergyPct = useMemo(() => {
     if (!currentWeather) return 20;
@@ -203,10 +205,10 @@ export default function StudioDock({
   return (
     <section
       className={`studio-dock glass-surface ${isCollapsed ? 'is-collapsed' : ''}`}
-      aria-label="Studijos valdymo skydelis"
+      aria-label={t('Studijos valdymo skydelis')}
     >
       <div className="dock-header">
-        <div className="dock-tabs" role="tablist" aria-label="Valdymo skiltys">
+        <div className="dock-tabs" role="tablist" aria-label={t('Valdymo skiltys')}>
           <button
             type="button"
             role="tab"
@@ -218,7 +220,7 @@ export default function StudioDock({
             }}
           >
             <IconClock size={16} stroke={1.8} />
-            <span>Prognozė (24 val.)</span>
+            <span>{t('Prognozė (24 val.)')}</span>
           </button>
 
           <button
@@ -232,7 +234,7 @@ export default function StudioDock({
             }}
           >
             <IconAdjustmentsHorizontal size={16} stroke={1.8} />
-            <span>Mikseris</span>
+            <span>{t('Mikseris')}</span>
           </button>
 
           <button
@@ -246,24 +248,24 @@ export default function StudioDock({
             }}
           >
             <IconFlask size={16} stroke={1.8} />
-            <span>Orų laboratorija</span>
+            <span>{t('Orų laboratorija')}</span>
           </button>
         </div>
 
         <div className="dock-header-right">
           <span className="dock-hint">
             {mode === 'simulation'
-              ? 'Laboratorijos režimas'
+              ? t('Laboratorijos režimas')
               : mode === 'forecast'
-                ? 'Klausoma prognozės valanda'
-                : 'Gyvas atmosferos srautas'}
+                ? t('Klausoma prognozės valanda')
+                : t('Gyvas atmosferos srautas')}
           </span>
           <button
             type="button"
             className="dock-collapse-btn"
             onClick={onToggleCollapse}
-            title={isCollapsed ? 'Išskleisti studijos skydelį' : 'Sutraukti studijos skydelį'}
-            aria-label={isCollapsed ? 'Išskleisti studijos skydelį' : 'Sutraukti studijos skydelį'}
+            title={isCollapsed ? t('Išskleisti studijos skydelį') : t('Sutraukti studijos skydelį')}
+            aria-label={isCollapsed ? t('Išskleisti studijos skydelį') : t('Sutraukti studijos skydelį')}
           >
             {isCollapsed ? (
               <IconChevronUp size={17} stroke={1.9} />
@@ -280,7 +282,7 @@ export default function StudioDock({
             <div>
               <div className="forecast-toolbar">
                 <span className="forecast-caption">
-                  Pasirinkite bet kurią paros valandą, kad išgirstumėte jos atmosferą
+                  {t('Pasirinkite bet kurią paros valandą, kad išgirstumėte jos atmosferą')}
                 </span>
                 {mode !== 'live' && (
                   <button
@@ -288,7 +290,7 @@ export default function StudioDock({
                     className="secondary-pill-btn"
                     onClick={() => onSelectForecastIndex(null)}
                   >
-                    Grįžti į dabar
+                    {t('Grįžti į dabar')}
                   </button>
                 )}
               </div>
@@ -299,7 +301,7 @@ export default function StudioDock({
                   className={`forecast-card ${mode === 'live' && selectedForecastIndex === null ? 'is-selected' : ''}`}
                   onClick={() => onSelectForecastIndex(null)}
                 >
-                  <span className="forecast-time">Dabar</span>
+                  <span className="forecast-time">{t('Dabar')}</span>
                   <CurrentIcon size={20} stroke={1.7} />
                   <span className="forecast-temp">
                     {typeof currentWeather?.temperature === 'number'
@@ -308,7 +310,7 @@ export default function StudioDock({
                   </span>
                   <span
                     className="forecast-energy-track"
-                    title={`Atmosferos energija ${currentEnergyPct}%`}
+                    title={`${t('Atmosferos energija')} ${currentEnergyPct}%`}
                   >
                     <span
                       className="forecast-energy-bar"
@@ -330,7 +332,7 @@ export default function StudioDock({
                       type="button"
                       className={`forecast-card ${selected ? 'is-selected' : ''}`}
                       onClick={() => onSelectForecastIndex(entry.index)}
-                      title={`${entry.hourLabel} - ${entry.weather.conditionLabel}`}
+                      title={`${entry.hourLabel} - ${t(entry.weather.conditionLabel)}`}
                     >
                       <span className="forecast-time">{entry.hourLabel}</span>
                       <HourIcon size={20} stroke={1.7} />
@@ -339,7 +341,7 @@ export default function StudioDock({
                       </span>
                       <span
                         className="forecast-energy-track"
-                        title={`Atmosferos energija ${entry.energyPct}%`}
+                        title={`${t('Atmosferos energija')} ${entry.energyPct}%`}
                       >
                         <span
                           className="forecast-energy-bar"
@@ -363,9 +365,9 @@ export default function StudioDock({
                   return (
                     <div key={ch.key} className={`mixer-channel ${ch.cls || ''}`}>
                       <div className="mixer-channel-head">
-                        <span className="mixer-label" title={ch.label}>
+                        <span className="mixer-label" title={t(ch.label)}>
                           <IconComp size={14} stroke={1.8} />
-                          <span>{ch.label}</span>
+                          <span>{t(ch.label)}</span>
                         </span>
                         <span className="mixer-val">{Math.round(value * 100)}%</span>
                       </div>
@@ -384,7 +386,7 @@ export default function StudioDock({
                         step={1}
                         value={Math.round(value * 100)}
                         className="studio-slider"
-                        aria-label={ch.label}
+                        aria-label={t(ch.label)}
                         onChange={(event) =>
                           onMixerChange(ch.key, Number(event.target.value) / 100)
                         }
@@ -401,7 +403,7 @@ export default function StudioDock({
                   onClick={onResetMixer}
                 >
                   <IconRotateClockwise size={14} stroke={1.8} />
-                  <span>Atkurti balansą</span>
+                  <span>{t('Atkurti balansą')}</span>
                 </button>
 
                 {canShowThunderTrigger && (
@@ -411,7 +413,7 @@ export default function StudioDock({
                     onClick={() => onTriggerThunder(0.9)}
                   >
                     <IconBolt size={15} stroke={2} />
-                    <span>Paleisti žaibą</span>
+                    <span>{t('Paleisti žaibą')}</span>
                   </button>
                 )}
               </div>
@@ -421,13 +423,13 @@ export default function StudioDock({
           {activeTab === 'lab' && (
             <div>
               <div className="lab-top-row">
-                <div className="mode-switch" role="group" aria-label="Duomenų šaltinis">
+                <div className="mode-switch" role="group" aria-label={t('Duomenų šaltinis')}>
                   <button
                     type="button"
                     className={`mode-switch-btn ${mode !== 'simulation' ? 'is-active' : ''}`}
                     onClick={onEnterLiveMode}
                   >
-                    <span>Gyvi orai</span>
+                    <span>{t('Gyvi orai')}</span>
                   </button>
                   <button
                     type="button"
@@ -435,13 +437,13 @@ export default function StudioDock({
                     onClick={onEnterSimulationMode}
                   >
                     <IconFlask size={14} stroke={1.8} />
-                    <span>Simuliacija</span>
+                    <span>{t('Simuliacija')}</span>
                   </button>
                 </div>
 
                 {mode === 'simulation' && (
                   <div className="lab-controls-group">
-                    <div className="mode-switch" role="group" aria-label="Sezonas">
+                    <div className="mode-switch" role="group" aria-label={t('Sezonas')}>
                       {SEASON_OPTIONS.map((opt) => (
                         <button
                           key={opt.id}
@@ -449,18 +451,18 @@ export default function StudioDock({
                           className={`mode-switch-btn season-switch-btn ${(simControls.season || 'auto') === opt.id ? 'is-active' : ''}`}
                           onClick={() => onSimControlChange('season', opt.id)}
                         >
-                          <span>{opt.label}</span>
+                          <span>{t(opt.label)}</span>
                         </button>
                       ))}
                     </div>
 
-                    <div className="mode-switch" role="group" aria-label="Paros metas">
+                    <div className="mode-switch" role="group" aria-label={t('Paros metas')}>
                       {Object.entries(PERIODS).map(([period, title]) => (
                         <button key={period} type="button"
                           aria-pressed={simControls.period === period}
                           className={`mode-switch-btn season-switch-btn ${simControls.period === period ? 'is-active' : ''}`}
                           onClick={() => onSimControlChange('period', period)}>
-                          {title}
+                          {t(title)}
                         </button>
                       ))}
                     </div>
@@ -470,7 +472,7 @@ export default function StudioDock({
                       onClick={() => onTriggerThunder(0.95)}
                     >
                       <IconBolt size={15} stroke={2} />
-                      <span>Paleisti žaibą</span>
+                      <span>{t('Paleisti žaibą')}</span>
                     </button>
                   </div>
                 )}
@@ -489,13 +491,13 @@ export default function StudioDock({
                       type="button"
                       className={`preset-card ${accentCls} ${isActive ? 'is-active' : ''}`}
                       onClick={() => onSelectPreset(preset.id)}
-                      title={preset.description}
+                      title={t(preset.description)}
                     >
                       <div className="preset-card-head">
                         <PresetIcon size={16} stroke={1.8} />
                         <span className="preset-card-temp">{formatPresetBadge(preset)}</span>
                       </div>
-                      <span className="preset-card-name">{preset.label}</span>
+                      <span className="preset-card-name">{t(preset.label)}</span>
                     </button>
                   );
                 })}
@@ -506,7 +508,7 @@ export default function StudioDock({
                   <div className="lab-sliders-row-top">
                     <div className="lab-slider-card">
                       <div className="lab-slider-head">
-                        <span>Vėjas</span>
+                        <span>{t('Vėjas')}</span>
                         <span className="lab-slider-val">{simControls.windSpeed} km/h</span>
                       </div>
                       <input
@@ -516,7 +518,7 @@ export default function StudioDock({
                         step={1}
                         value={simControls.windSpeed}
                         className="studio-slider"
-                        aria-label="Vėjo greitis"
+                        aria-label={t('Vėjo greitis')}
                         onChange={(event) =>
                           onSimControlChange('windSpeed', Number(event.target.value))
                         }
@@ -525,7 +527,7 @@ export default function StudioDock({
 
                     <div className="lab-slider-card">
                       <div className="lab-slider-head">
-                        <span>Lietus / Dulksna</span>
+                        <span>{t('Lietus / Dulksna')}</span>
                         <span className="lab-slider-val">{simControls.rain.toFixed(1)} mm/h</span>
                       </div>
                       <input
@@ -535,7 +537,7 @@ export default function StudioDock({
                         step={0.5}
                         value={simControls.rain}
                         className="studio-slider"
-                        aria-label="Lietaus ir dulksnos intensyvumas"
+                        aria-label={t('Lietaus ir dulksnos intensyvumas')}
                         onChange={(event) =>
                           onSimControlChange('rain', Number(event.target.value))
                         }
@@ -544,7 +546,7 @@ export default function StudioDock({
 
                     <div className="lab-slider-card">
                       <div className="lab-slider-head">
-                        <span>Kruša</span>
+                        <span>{t('Kruša')}</span>
                         <span className="lab-slider-val">{simControls.hailPct}%</span>
                       </div>
                       <input
@@ -554,7 +556,7 @@ export default function StudioDock({
                         step={1}
                         value={simControls.hailPct}
                         className="studio-slider"
-                        aria-label="Krušos intensyvumas"
+                        aria-label={t('Krušos intensyvumas')}
                         onChange={(event) =>
                           onSimControlChange('hailPct', Number(event.target.value))
                         }
@@ -563,7 +565,7 @@ export default function StudioDock({
 
                     <div className="lab-slider-card">
                       <div className="lab-slider-head">
-                        <span>Sniegas</span>
+                        <span>{t('Sniegas')}</span>
                         <span className="lab-slider-val">{simControls.snowfall.toFixed(1)} cm/h</span>
                       </div>
                       <input
@@ -573,7 +575,7 @@ export default function StudioDock({
                         step={0.2}
                         value={simControls.snowfall}
                         className="studio-slider"
-                        aria-label="Sniego intensyvumas"
+                        aria-label={t('Sniego intensyvumas')}
                         onChange={(event) =>
                           onSimControlChange('snowfall', Number(event.target.value))
                         }
@@ -582,7 +584,7 @@ export default function StudioDock({
 
                     <div className="lab-slider-card">
                       <div className="lab-slider-head">
-                        <span>Sniego danga</span>
+                        <span>{t('Sniego danga')}</span>
                         <span className="lab-slider-val">{Math.round(simControls.snowDepthCm ?? 0)} cm</span>
                       </div>
                       <input
@@ -592,7 +594,7 @@ export default function StudioDock({
                         step={1}
                         value={Math.round(simControls.snowDepthCm ?? 0)}
                         className="studio-slider"
-                        aria-label="Sniego danga centimetrais"
+                        aria-label={t('Sniego danga centimetrais')}
                         onChange={(event) =>
                           onSimControlChange('snowDepthCm', Number(event.target.value))
                         }
@@ -603,7 +605,7 @@ export default function StudioDock({
                   <div className="lab-sliders-row-bottom">
                     <div className="lab-slider-card">
                       <div className="lab-slider-head">
-                        <span>Temperatūra</span>
+                        <span>{t('Temperatūra')}</span>
                         <span className="lab-slider-val">
                           {simControls.temperature > 0 ? '+' : ''}
                           {simControls.temperature}°C
@@ -616,7 +618,7 @@ export default function StudioDock({
                         step={1}
                         value={simControls.temperature}
                         className="studio-slider"
-                        aria-label="Temperatūra"
+                        aria-label={t('Temperatūra')}
                         onChange={(event) =>
                           onSimControlChange('temperature', Number(event.target.value))
                         }
@@ -625,7 +627,7 @@ export default function StudioDock({
 
                     <div className="lab-slider-card">
                       <div className="lab-slider-head">
-                        <span>Rūkas / Migla</span>
+                        <span>{t('Rūkas / Migla')}</span>
                         <span className="lab-slider-val">{simControls.fogPct}%</span>
                       </div>
                       <input
@@ -635,7 +637,7 @@ export default function StudioDock({
                         step={1}
                         value={simControls.fogPct}
                         className="studio-slider"
-                        aria-label="Rūko tankis"
+                        aria-label={t('Rūko tankis')}
                         onChange={(event) =>
                           onSimControlChange('fogPct', Number(event.target.value))
                         }
@@ -644,7 +646,7 @@ export default function StudioDock({
 
                     <div className="lab-slider-card">
                       <div className="lab-slider-head">
-                        <span>Perkūnija</span>
+                        <span>{t('Perkūnija')}</span>
                         <span className="lab-slider-val">{simControls.thunderPct}%</span>
                       </div>
                       <input
@@ -654,7 +656,7 @@ export default function StudioDock({
                         step={1}
                         value={simControls.thunderPct}
                         className="studio-slider"
-                        aria-label="Perkūnijos intensyvumas"
+                        aria-label={t('Perkūnijos intensyvumas')}
                         onChange={(event) =>
                           onSimControlChange('thunderPct', Number(event.target.value))
                         }
@@ -663,7 +665,7 @@ export default function StudioDock({
 
                     <div className="lab-slider-card">
                       <div className="lab-slider-head">
-                        <span>Geomagnetika (Kp)</span>
+                        <span>{t('Geomagnetika (Kp)')}</span>
                         <span className="lab-slider-val">Kp {simControls.kpIndex.toFixed(1)}</span>
                       </div>
                       <input
@@ -673,7 +675,7 @@ export default function StudioDock({
                         step={0.1}
                         value={simControls.kpIndex}
                         className="studio-slider"
-                        aria-label="Geomagnetinis Kp indeksas"
+                        aria-label={t('Geomagnetinis Kp indeksas')}
                         onChange={(event) =>
                           onSimControlChange('kpIndex', Number(event.target.value))
                         }
@@ -681,11 +683,11 @@ export default function StudioDock({
                     </div>
                     <div className="lab-slider-card">
                       <div className="lab-slider-head">
-                        <span>Trukmė</span>
-                        <span className="lab-slider-val">{simControls.durationDays} d.</span>
+                        <span>{t('Trukmė')}</span>
+                        <span className="lab-slider-val">{simControls.durationDays} {language === 'lt' ? 'd.' : simControls.durationDays === 1 ? 'day' : 'days'}</span>
                       </div>
                       <input type="range" min="0" max="30" step="1"
-                        className="studio-slider" aria-label="Tokių orų trukmė dienomis"
+                        className="studio-slider" aria-label={t('Tokių orų trukmė dienomis')}
                         value={simControls.durationDays}
                         onChange={event => onSimControlChange('durationDays', Number(event.target.value))} />
                     </div>

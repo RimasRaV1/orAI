@@ -498,6 +498,10 @@ impl DesktopManager {
                     }
                 }
             }
+
+            DesktopMessage::Language { .. } => {
+                // Bilingual web UI preference synced cleanly.
+            }
         }
     }
 

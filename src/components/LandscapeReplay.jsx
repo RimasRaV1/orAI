@@ -1,3 +1,4 @@
+import { useLanguage } from '../lang/Language.jsx';
 import WeatherCredit from './WeatherCredit.jsx';
 import React, { useEffect, useRef, useState } from 'react';
 import {
@@ -7,28 +8,29 @@ import {
 import { DEMO_TITLES } from '../services/landscapeDemos.js';
 import { landscapeLabel } from '../services/landscape.js';
 
-const dateFormat = new Intl.DateTimeFormat('lt-LT', {month: 'long', day: 'numeric', timeZone: 'UTC'});
+const dateFormat = language => new Intl.DateTimeFormat(language === 'en' ? 'en-GB' : 'lt-LT', {month: 'long', day: 'numeric', timeZone: 'UTC'});
 
 export function ReplayOptions({ history, pending, onStart }) {
+  const { t } = useLanguage();
   const place = history?.at(-1)?.locationName;
   return (
     <div className="replay-options">
       <div>
-        <strong>30 dienų per 30 sekundžių</strong>
-        <span>{place ? 'Orai vidurdienį. Ledas ir augmenija modeliuojami.'
-          : pending ? 'Kraunama vietovės istorija' : 'Trūksta vietovės istorijos. Galite išbandyti simuliacijas.'}</span>
+        <strong>{t('30 dienų per 30 sekundžių')}</strong>
+        <span>{place ? t('Orai vidurdienį. Ledas ir augmenija modeliuojami.')
+          : pending ? t('Kraunama vietovės istorija') : t('Trūksta vietovės istorijos. Galite išbandyti simuliacijas.')}</span>
       </div>
       <div className="replay-actions">
         <button type="button" className="secondary-pill-btn replay-local" disabled={!place}
           onClick={() => onStart('history')}>
-          <IconHistory size={16} stroke={1.8} /><span>{place || 'Vietovės istorija'}</span>
+          <IconHistory size={16} stroke={1.8} /><span>{t(place || 'Vietovės istorija')}</span>
         </button>
-        <span className="replay-demo-label">Simuliacijos</span>
+        <span className="replay-demo-label">{t('Simuliacijos')}</span>
         {Object.entries(DEMO_TITLES).map(([id, title]) => {
           const Icon = id === 'winter' ? IconSnowflake : IconSunHigh;
           return <button key={id} type="button" className="secondary-pill-btn"
             onClick={() => onStart(id)}>
-            <Icon size={15} stroke={1.8} /><span>{title}</span>
+            <Icon size={15} stroke={1.8} /><span>{t(title)}</span>
           </button>;
         })}
       </div>
@@ -37,13 +39,14 @@ export function ReplayOptions({ history, pending, onStart }) {
 }
 
 export default function LandscapeReplay({ frame, index, length, suspended, onSeek, onExit, sound, onSound }) {
+  const { t, language } = useLanguage();
   const [paused, setPaused] = useState(false);
   const elapsed = useRef(0);
   const isHistory = frame.source === 'history';
-  const date = isHistory ? dateFormat.format(new Date(frame.timestamp + 'Z')) : `${index + 1} diena`;
+  const date = isHistory ? dateFormat(language).format(new Date(frame.timestamp + 'Z')) : language === 'en' ? `Day ${index + 1}` : `${index + 1} diena`;
   const when = isHistory ? `${date} · ${frame.timestamp.slice(11,16)}` : date;
   const temp = Math.round(frame.temperature);
-  const label = paused ? 'Tęsti peržiūrą' : 'Pristabdyti peržiūrą';
+  const label = paused ? t('Tęsti peržiūrą') : t('Pristabdyti peržiūrą');
 
   // Viena sekundė skirta vienai dienai. Garso ir orų profilį keičiame
   // tik pereidami į kitą dieną.
@@ -74,12 +77,12 @@ export default function LandscapeReplay({ frame, index, length, suspended, onSee
   };
 
   return (
-    <section className="landscape-replay" aria-label="Kraštovaizdžio peržiūra">
+    <section className="landscape-replay" aria-label={t('Kraštovaizdžio peržiūra')}>
       <div className="replay-caption">
-        <span>{isHistory ? 'Orų istorija' : 'Simuliacija'} · {frame.locationName}</span>
+        <span>{isHistory ? t('Orų istorija') : t('Simuliacija')} · {t(frame.locationName)}</span>
         <strong>{when}</strong>
         {isHistory && <WeatherCredit />}
-        <div className="tabular">{temp > 0 ? '+' : ''}{temp} °C · {frame.conditionLabel} · {landscapeLabel(frame.landscape)}</div>
+        <div className="tabular">{temp > 0 ? '+' : ''}{temp} °C · {t(frame.conditionLabel)} · {t(landscapeLabel(frame.landscape))}</div>
       </div>
       <div className="replay-player glass-surface">
         <button type="button" className="replay-play" aria-label={label}
@@ -87,13 +90,13 @@ export default function LandscapeReplay({ frame, index, length, suspended, onSee
           {paused ? <IconPlayerPlayFilled size={17}/> : <IconPlayerPauseFilled size={17}/>}
         </button>
         <span className="tabular">{index + 1} / {length}</span>
-        <input style={{'--progress': (100 * index / (length - 1)) + '%'}} aria-label="Peržiūros diena" aria-valuetext={when}
+        <input style={{'--progress': (100 * index / (length - 1)) + '%'}} aria-label={t('Peržiūros diena')} aria-valuetext={when}
           type="range" min="1" max={length} step="1" value={index+1}
           onChange={seek} />
-        <button type="button" onClick={onSound} aria-label={sound ? 'Išjungti garsą' : 'Įjungti garsą'}>
+        <button type="button" onClick={onSound} aria-label={sound ? t('Išjungti garsą') : t('Įjungti garsą')}>
           {sound ? <IconVolume size={19}/> : <IconVolumeOff size={19}/>}
         </button>
-        <button type="button" onClick={onExit} aria-label="Grįžti į gyvus orus" title="Grįžti į gyvus orus (Esc)">
+        <button type="button" onClick={onExit} aria-label={t('Grįžti į gyvus orus')} title={t('Grįžti į gyvus orus (Esc)')}>
           <IconX size={19}/>
         </button>
       </div>

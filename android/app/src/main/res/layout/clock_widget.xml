@@ -1,0 +1,192 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/clockRoot"
+    android:orientation="vertical"
+    android:gravity="center"
+    android:paddingHorizontal="6dp"
+    android:paddingVertical="4dp"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <!-- Tapping the clock or date opens system Alarm settings -->
+    <LinearLayout
+        android:id="@+id/clockZone"
+        android:orientation="vertical"
+        android:gravity="center"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content">
+
+        <TextView
+            android:id="@+id/clockDate"
+            style="@style/ClockRow"
+            android:textSize="14sp"
+            android:text="@string/widget_name"/>
+
+        <TextClock
+            android:id="@+id/clockLight"
+            style="@style/ClockDigits"
+            android:fontFamily="sans-serif-light"/>
+
+        <TextClock
+            android:id="@+id/clockRegular"
+            style="@style/ClockDigits"
+            android:fontFamily="sans-serif"
+            android:visibility="gone"/>
+
+        <TextClock
+            android:id="@+id/clockBold"
+            style="@style/ClockDigits"
+            android:fontFamily="sans-serif"
+            android:textStyle="bold"
+            android:visibility="gone"/>
+    </LinearLayout>
+
+    <!-- Compact weather bar + quick sound play/pause + expand/collapse toggle -->
+    <LinearLayout
+        android:id="@+id/clockControlBar"
+        android:orientation="horizontal"
+        android:gravity="center"
+        android:layout_marginTop="2dp"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content">
+
+        <!-- Tapping weather opens orAI live wallpaper controls -->
+        <LinearLayout
+            android:id="@+id/clockWeather"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:paddingHorizontal="8dp"
+            android:paddingVertical="4dp"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content">
+
+            <ImageView
+                android:id="@+id/clockIcon"
+                android:layout_width="18dp"
+                android:layout_height="18dp"
+                android:layout_marginEnd="5dp"
+                android:src="@drawable/i_cloud"
+                android:contentDescription="@null"/>
+
+            <TextView
+                android:id="@+id/clockTemp"
+                style="@style/ClockRow"
+                android:layout_width="wrap_content"
+                android:textSize="18sp"
+                android:text="@string/no_temp"/>
+        </LinearLayout>
+
+        <!-- Tapping speaker plays/stops nature soundscape directly from the widget -->
+        <FrameLayout
+            android:id="@+id/clockSoundBtn"
+            android:layout_width="32dp"
+            android:layout_height="32dp"
+            android:layout_marginStart="6dp"
+            android:background="@drawable/widget_pill_dark">
+
+            <ImageView
+                android:id="@+id/clockSoundIcon"
+                android:layout_width="17dp"
+                android:layout_height="17dp"
+                android:layout_gravity="center"
+                android:src="@drawable/i_volumeoff"
+                android:contentDescription="@string/widget_sound"/>
+        </FrameLayout>
+
+        <!-- Tapping chevron expands/collapses the multi-day weather forecast -->
+        <FrameLayout
+            android:id="@+id/clockExpandBtn"
+            android:layout_width="32dp"
+            android:layout_height="32dp"
+            android:layout_marginStart="6dp"
+            android:background="@drawable/widget_pill_dark">
+
+            <ImageView
+                android:id="@+id/clockExpandIcon"
+                android:layout_width="17dp"
+                android:layout_height="17dp"
+                android:layout_gravity="center"
+                android:src="@drawable/i_chevrondown"
+                android:contentDescription="@string/widget_expand"/>
+        </FrameLayout>
+    </LinearLayout>
+
+    <!-- Expandable multi-day forecast strip (tapping opens orAI wallpaper controls) -->
+    <LinearLayout
+        android:id="@+id/forecastStrip"
+        android:orientation="vertical"
+        android:visibility="gone"
+        android:layout_marginTop="6dp"
+        android:paddingHorizontal="10dp"
+        android:paddingVertical="7dp"
+        android:background="@drawable/widget_glass_dark"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content">
+
+        <TextView
+            android:id="@+id/forecastHeader"
+            style="@style/ClockRow"
+            android:textSize="11sp"
+            android:layout_marginBottom="4dp"
+            android:text="@string/widget_name"/>
+
+        <LinearLayout
+            android:orientation="horizontal"
+            android:gravity="center"
+            android:baselineAligned="false"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content">
+
+            <LinearLayout
+                android:id="@+id/day0"
+                android:orientation="vertical"
+                android:gravity="center"
+                android:layout_weight="1"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content">
+                <TextView android:id="@+id/day0Name" style="@style/ClockRow" android:textSize="11sp"/>
+                <ImageView android:id="@+id/day0Icon" android:layout_width="18dp" android:layout_height="18dp"
+                    android:layout_marginVertical="2dp" android:src="@drawable/i_cloud" android:contentDescription="@null"/>
+                <TextView android:id="@+id/day0Temp" style="@style/ClockRow" android:textSize="11sp"/>
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/day1"
+                android:orientation="vertical"
+                android:gravity="center"
+                android:layout_weight="1"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content">
+                <TextView android:id="@+id/day1Name" style="@style/ClockRow" android:textSize="11sp"/>
+                <ImageView android:id="@+id/day1Icon" android:layout_width="18dp" android:layout_height="18dp"
+                    android:layout_marginVertical="2dp" android:src="@drawable/i_cloud" android:contentDescription="@null"/>
+                <TextView android:id="@+id/day1Temp" style="@style/ClockRow" android:textSize="11sp"/>
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/day2"
+                android:orientation="vertical"
+                android:gravity="center"
+                android:layout_weight="1"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content">
+                <TextView android:id="@+id/day2Name" style="@style/ClockRow" android:textSize="11sp"/>
+                <ImageView android:id="@+id/day2Icon" android:layout_width="18dp" android:layout_height="18dp"
+                    android:layout_marginVertical="2dp" android:src="@drawable/i_cloud" android:contentDescription="@null"/>
+                <TextView android:id="@+id/day2Temp" style="@style/ClockRow" android:textSize="11sp"/>
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/day3"
+                android:orientation="vertical"
+                android:gravity="center"
+                android:layout_weight="1"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content">
+                <TextView android:id="@+id/day3Name" style="@style/ClockRow" android:textSize="11sp"/>
+                <ImageView android:id="@+id/day3Icon" android:layout_width="18dp" android:layout_height="18dp"
+                    android:layout_marginVertical="2dp" android:src="@drawable/i_cloud" android:contentDescription="@null"/>
+                <TextView android:id="@+id/day3Temp" style="@style/ClockRow" android:textSize="11sp"/>
+            </LinearLayout>
+        </LinearLayout>
+    </LinearLayout>
+</LinearLayout>

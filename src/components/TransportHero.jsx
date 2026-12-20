@@ -1,3 +1,4 @@
+import { useLanguage } from '../lang/Language.jsx';
 import React, { useMemo } from 'react';
 import {
   IconPlayerPlay,
@@ -40,7 +41,7 @@ const SEASON_LABELS_LT = {
   autumn: 'Ruduo',
 };
 
-function getSurfaceSummary(weather, profile) {
+function getSurfaceSummary(weather, profile, t) {
   const coverType = profile?.surfaceCoverType || weather?.surfaceCoverType || 'dry';
   const coverLabel = profile?.surfaceCoverLabelLt || weather?.surfaceCoverLabelLt || '';
   const snowCm = Number(profile?.snowDepthCm ?? weather?.snowDepthCm ?? 0);
@@ -91,7 +92,7 @@ function getSurfaceSummary(weather, profile) {
 
   return {
     icon: SeasonIcon,
-    title: `Sezonas ir danga - ${coverLabel || 'Sausa danga'}`,
+    title: `${t('Sezonas ir danga')} - ${t(coverLabel || 'Sausa danga')}`,
     text: seasonLabel,
   };
 }
@@ -122,6 +123,7 @@ export default function TransportHero({
   activePresetLabel,
   clockText,
 }) {
+  const { t } = useLanguage();
   const tempText =
     typeof weather?.temperature === 'number'
       ? `${weather.temperature.toFixed(1)}°`
@@ -129,7 +131,7 @@ export default function TransportHero({
 
   const feelsLikeText =
     typeof weather?.apparentTemperature === 'number'
-      ? `Jaučiasi ${Math.round(weather.apparentTemperature)}°`
+      ? `${t('Jaučiasi')} ${Math.round(weather.apparentTemperature)}°`
       : '';
 
   const locationTitle =
@@ -157,8 +159,8 @@ export default function TransportHero({
   const isGeoElevated = kpIndex >= 4;
 
   const surfaceSummary = useMemo(
-    () => getSurfaceSummary(weather, profile),
-    [weather, profile]
+    () => getSurfaceSummary(weather, profile, t),
+    [weather, profile, t]
   );
   const SurfaceIcon = surfaceSummary.icon;
 
@@ -220,19 +222,19 @@ export default function TransportHero({
   }, [profile]);
 
   return (
-    <section className="transport-hero-wrap" aria-label="Atmosferos valdymas ir telemetrija">
+    <section className="transport-hero-wrap" aria-label={t('Atmosferos valdymas ir telemetrija')}>
       <div className="hero-eyebrow">
-        <span>{locationTitle}</span>
+        <span>{t(locationTitle)}</span>
         <span className="hero-eyebrow-sep" aria-hidden="true">
           ·
         </span>
-        <span>{conditionText}</span>
+        <span>{t(conditionText)}</span>
         {seasonLabel && (
           <>
             <span className="hero-eyebrow-sep" aria-hidden="true">
               ·
             </span>
-            <span>{seasonLabel}</span>
+            <span>{t(seasonLabel)}</span>
           </>
         )}
         {clockText && (
@@ -240,7 +242,7 @@ export default function TransportHero({
             <span className="hero-eyebrow-sep" aria-hidden="true">
               ·
             </span>
-            <span className="tabular">{clockText}</span>
+            <span className="tabular">{t(clockText)}</span>
           </>
         )}
       </div>
@@ -257,7 +259,7 @@ export default function TransportHero({
             className={`play-orb-btn ${isPlaying ? 'is-playing' : ''}`}
             onClick={onTogglePlay}
             disabled={isAudioStarting}
-            aria-label={isPlaying ? 'Pristabdyti atmosferą' : 'Groti atmosferą'}
+            aria-label={isPlaying ? t('Pristabdyti atmosferą') : t('Groti atmosferą')}
           >
             <span className="play-orb-ring" aria-hidden="true" />
             {isPlaying ? (
@@ -267,47 +269,47 @@ export default function TransportHero({
             )}
           </button>
           <span className="play-orb-label">
-            {isPlaying ? 'Pristabdyti' : 'Groti atmosferą'}
+            {isPlaying ? t('Pristabdyti') : t('Groti atmosferą')}
           </span>
         </div>
       </div>
 
       <div
         className="unified-telemetry-bar glass-surface"
-        aria-label="Meteorologiniai, dangos ir geomagnetiniai rodikliai"
+        aria-label={t('Meteorologiniai, dangos ir geomagnetiniai rodikliai')}
       >
-        <span className="telemetry-cell" title="Vėjo greitis">
+        <span className="telemetry-cell" title={t('Vėjo greitis')}>
           <IconWind size={14} stroke={1.8} />
-          <span>Vėjas</span>
+          <span>{t('Vėjas')}</span>
           <span className="telemetry-cell-val">{fmtNumber(windSpeed, 1)} km/h</span>
         </span>
 
-        <span className="telemetry-cell" title="Krituliai">
+        <span className="telemetry-cell" title={t('Krituliai')}>
           <IconDroplet size={14} stroke={1.8} />
-          <span>Krituliai</span>
+          <span>{t('Krituliai')}</span>
           <span className="telemetry-cell-val">{fmtNumber(precipitation, 1)} mm/h</span>
         </span>
 
-        <span className="telemetry-cell" title="Debesuotumas">
+        <span className="telemetry-cell" title={t('Debesuotumas')}>
           <IconCloud size={14} stroke={1.8} />
-          <span>Debesys</span>
+          <span>{t('Debesys')}</span>
           <span className="telemetry-cell-val">{fmtNumber(cloudCover, 0)}%</span>
         </span>
 
-        <span className="telemetry-cell" title="Atmosferos slėgis">
+        <span className="telemetry-cell" title={t('Atmosferos slėgis')}>
           <IconGauge size={14} stroke={1.8} />
-          <span>Slėgis</span>
+          <span>{t('Slėgis')}</span>
           <span className="telemetry-cell-val">{fmtNumber(pressure, 0)} hPa</span>
         </span>
 
-        <span className="telemetry-cell" title={surfaceSummary.title}>
+        <span className="telemetry-cell" title={t(surfaceSummary.title)}>
           <SurfaceIcon size={14} stroke={1.8} />
-          <span className="telemetry-cell-val">{surfaceSummary.text}</span>
+          <span className="telemetry-cell-val">{t(surfaceSummary.text)}</span>
         </span>
 
         <span
           className={`telemetry-cell ${isGeoElevated ? 'is-geomagnetic-active' : ''}`}
-          title="NOAA SWPC planetinis geomagnetinis Kp indeksas"
+          title={t('NOAA SWPC planetinis geomagnetinis Kp indeksas')}
         >
           <IconActivityHeartbeat size={14} stroke={1.8} />
           <span className="telemetry-cell-val">Kp {fmtNumber(kpIndex, 1)}</span>
@@ -318,14 +320,14 @@ export default function TransportHero({
         <div className="hero-music-whisper" aria-live="polite">
           <IconWaveSine size={15} stroke={1.9} />
           {weather.source !== 'simulation' && <>
-            <span>{profile.periodLabelLt}</span>
+            <span>{t(profile.periodLabelLt)}</span>
             <span className="telemetry-dot" aria-hidden="true">·</span>
           </>}
-          <strong>{profile.soundLabelLt}</strong>
+          <strong>{t(profile.soundLabelLt)}</strong>
         </div>
       )}
 
-      <div className="phenomena-row" aria-label="Aktyvūs oro ir geomagnetiniai reiškiniai">
+      <div className="phenomena-row" aria-label={t('Aktyvūs oro ir geomagnetiniai reiškiniai')}>
         {visiblePhenomena.map((item) => {
           const IconComponent = item.icon;
           const pct = Math.round(item.level * 100);
@@ -333,10 +335,10 @@ export default function TransportHero({
             <div
               key={item.id}
               className={`phenomenon-chip ${item.kind} ${item.active ? 'is-active' : ''}`}
-              title={`${item.label}: ${pct}%`}
+              title={`${t(item.label)}: ${pct}%`}
             >
               <IconComponent size={13} stroke={1.9} />
-              <span>{item.label}</span>
+              <span>{t(item.label)}</span>
               <span className="phenomenon-meter" aria-hidden="true">
                 <span
                   className="phenomenon-meter-fill"

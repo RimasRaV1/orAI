@@ -1361,7 +1361,7 @@ export async function fetchWeatherForLocation(location) {
   };
 }
 
-export async function searchLocations(query) {
+export async function searchLocations(query, language = 'en') {
   const trimmed = String(query || '').trim();
   if (trimmed.length < 2) {
     return [];
@@ -1369,7 +1369,7 @@ export async function searchLocations(query) {
 
   const params = new URLSearchParams({
     name: trimmed,
-    language: 'lt',
+    language: language === 'lt' ? 'lt' : 'en',
     count: '8',
     format: 'json',
   });

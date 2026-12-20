@@ -201,6 +201,13 @@ pub enum DesktopMessage {
 
     #[serde(rename = "syncSecondary")]
     SyncSecondary { snapshot: serde_json::Value },
+
+    #[serde(rename = "language")]
+    Language {
+        #[allow(dead_code)]
+        #[serde(default)]
+        language: String,
+    },
 }
 
 #[cfg(test)]
